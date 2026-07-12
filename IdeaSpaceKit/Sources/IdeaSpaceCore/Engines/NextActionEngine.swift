@@ -12,7 +12,9 @@ public enum NextActionEngine {
     ///
     /// Milestones (grouping nodes) are never returned — only leaf tasks. A
     /// milestone with children isn't a leaf; a childless milestone is skipped
-    /// by the `.task` requirement.
+    /// by the `.task` requirement. A pinned milestone redirects to its first
+    /// incomplete leaf task (pinning a group means "work here next"), never
+    /// to the milestone itself.
     public static func nextAction(for project: Project) -> PlanNode? {
         guard project.status != .done else { return nil }
         let roots = project.topLevelNodes
@@ -83,7 +85,16 @@ public enum NextActionEngine {
 
     private static func firstPinnedIncomplete(in nodes: [PlanNode]) -> PlanNode? {
         for node in nodes {
-            if node.isPinnedNextAction && !node.isComplete { return node }
+            if node.isPinnedNextAction && !node.isComplete {
+                if node.kind == .task { return node }
+                // A pinned milestone is not itself actionable: completing it
+                // from Today would mark a grouping node done over incomplete
+                // children. Redirect into it; with no incomplete leaf inside,
+                // the pin is inert and the scan continues.
+                if let leaf = firstIncompleteLeaf(in: node.orderedChildren) {
+                    return leaf
+                }
+            }
             if let found = firstPinnedIncomplete(in: node.orderedChildren) {
                 return found
             }

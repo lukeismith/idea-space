@@ -39,6 +39,14 @@ public enum DraftValidator {
             milestones[0].title = ""
         }
 
+        // Multi-milestone drafts render titles as section headers — name any
+        // the generator left blank.
+        if milestones.count > 1 {
+            for index in milestones.indices where milestones[index].title.isEmpty {
+                milestones[index].title = "Phase \(index + 1)"
+            }
+        }
+
         result.milestones = milestones
         // Complexity follows the final structure, never the incoming claim.
         result.complexity = milestones.count == 1 ? .simple : .complex

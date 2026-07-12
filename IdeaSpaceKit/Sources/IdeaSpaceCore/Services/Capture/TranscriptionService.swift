@@ -93,12 +93,21 @@ public final class TranscriptionService {
         return try await withCheckedThrowingContinuation { continuation in
             let box = ContinuationBox(continuation)
             recognizer.recognitionTask(with: request) { result, error in
+                // The handler must retain the recognizer: ARC may otherwise
+                // release it right after `recognitionTask` returns (last use),
+                // which cancels the in-flight recognition.
+                _ = recognizer
                 if let error {
                     box.resume(throwing: TranscriptionError.recognitionFailed(error.localizedDescription))
                     return
                 }
                 guard let result, result.isFinal else { return }
-                box.resume(returning: result.bestTranscription.formattedString)
+                let transcript = result.bestTranscription.formattedString
+                if transcript.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    box.resume(throwing: TranscriptionError.noSpeechDetected)
+                } else {
+                    box.resume(returning: transcript)
+                }
             }
         }
     }

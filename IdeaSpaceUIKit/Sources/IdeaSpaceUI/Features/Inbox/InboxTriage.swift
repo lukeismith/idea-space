@@ -15,6 +15,13 @@ enum InboxTriage {
     }
 
     static func promote(_ idea: Idea, env: AppEnvironment, context: ModelContext) -> PromoteOutcome {
+        // Re-promoting an already-promoted idea (e.g. popping back to a stale
+        // detail view) must navigate to the existing project, never create a
+        // duplicate or re-fire analytics.
+        if idea.status == .promoted {
+            if let existing = idea.project { return .promoted(existing) }
+            return .failed
+        }
         if let limit = env.entitlements.activeProjectLimit,
            ProjectFactory.activeProjectCount(in: context) >= limit {
             Haptics.warning()
@@ -40,6 +47,15 @@ enum InboxTriage {
     }
 
     static func deleteForever(_ idea: Idea, context: ModelContext) {
+        // "Delete forever" removes recordings from disk immediately — not via
+        // the 30-day orphan sweep.
+        for attachment in idea.attachments ?? [] where attachment.type == .audio {
+            if let filename = attachment.localFilename {
+                try? FileManager.default.removeItem(
+                    at: Persistence.audioDirectory().appending(path: filename)
+                )
+            }
+        }
         context.delete(idea)
         try? context.save()
         Haptics.tick()

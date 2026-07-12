@@ -36,6 +36,9 @@ public struct AdSlotView: View {
                 }
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel("Advertisement")
+                .onAppear {
+                    environment.analytics.track(.adImpression(surface: surface))
+                }
         } else {
             EmptyView()
         }
@@ -45,6 +48,8 @@ public struct AdSlotView: View {
 /// The no-SDK default banner: a static self-promo card for Pro. A house
 /// ad provider wraps this until an AdMob account exists (see StubServices).
 public struct HouseAdBanner: View {
+    @State private var showPaywall = false
+
     public init() {}
 
     public var body: some View {
@@ -74,8 +79,12 @@ public struct HouseAdBanner: View {
                 .background(Theme.accent, in: Capsule())
         }
         .padding(.vertical, Theme.Spacing.xs)
+        .contentShape(Rectangle())
+        .onTapGesture { showPaywall = true }
+        .sheet(isPresented: $showPaywall) { PaywallView() }
         .accessibilityElement(children: .combine)
         .accessibilityLabel("idea-space Pro. Unlimited AI plans, no ads. Upgrade.")
+        .accessibilityAddTraits(.isButton)
     }
 }
 

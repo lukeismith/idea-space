@@ -170,6 +170,9 @@ public struct TodayRootView: View {
     private func complete(_ node: PlanNode) {
         node.isComplete = true
         node.completedAt = .now
+        // Same cascade as the ProjectDetail check-off: a milestone whose last
+        // child completes here must flip too, or the two paths diverge.
+        PlanCascade.reconcileAncestors(of: node)
         try? modelContext.save()
         environment.analytics.track(.stepCompleted())
     }

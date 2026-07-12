@@ -38,7 +38,10 @@ enum PlanCascade {
         for node in nodes {
             let children = node.orderedChildren
             if children.isEmpty {
-                result.append(node)
+                // A childless milestone is a grouping node, not an actionable
+                // leaf — excluding it keeps progress, the finish prompt, and
+                // the next-action engine consistent.
+                if node.kind != .milestone { result.append(node) }
             } else {
                 result.append(contentsOf: leaves(in: children))
             }

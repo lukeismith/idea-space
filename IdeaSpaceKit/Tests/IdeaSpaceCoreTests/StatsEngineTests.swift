@@ -170,6 +170,43 @@ struct StatsEngineTests {
         #expect(StatsEngine.currentStreak(completionDates: dates, calendar: utc, today: today) == 1)
     }
 
+    // MARK: - currentStreak across DST transitions
+
+    // America/Sao_Paulo began DST at midnight on 2018-11-04: 00:00 jumped to
+    // 01:00, so that day's `startOfDay` is 01:00 and naive day-stepping with
+    // `byAdding: .day` drifts off the start-of-day lattice.
+
+    private var saoPaulo: Calendar {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "America/Sao_Paulo")!
+        cal.locale = Locale(identifier: "en_US_POSIX")
+        return cal
+    }
+
+    private func spInstant(_ day: Int, _ hour: Int) -> Date {
+        saoPaulo.date(from: DateComponents(year: 2018, month: 11, day: day, hour: hour))!
+    }
+
+    @Test("Streak walks through a midnight DST spring-forward without breaking")
+    func streakAcrossMidnightDST() {
+        let dates = [spInstant(3, 10), spInstant(4, 10), spInstant(5, 10)]
+        #expect(StatsEngine.currentStreak(completionDates: dates, calendar: saoPaulo, today: spInstant(5, 15)) == 3)
+    }
+
+    @Test("Grace day counting continues past a midnight DST transition")
+    func streakGraceAcrossMidnightDST() {
+        // Today (Nov 5) untouched; completions on Nov 3 + 4 -> streak 2.
+        let dates = [spInstant(3, 10), spInstant(4, 10)]
+        #expect(StatsEngine.currentStreak(completionDates: dates, calendar: saoPaulo, today: spInstant(5, 15)) == 2)
+    }
+
+    @Test("Grace works when today is itself the DST transition day")
+    func streakGraceOnTransitionDay() {
+        // Today (Nov 4, starts at 01:00) untouched; completions Nov 2 + 3 -> streak 2.
+        let dates = [spInstant(2, 10), spInstant(3, 10)]
+        #expect(StatsEngine.currentStreak(completionDates: dates, calendar: saoPaulo, today: spInstant(4, 15)) == 2)
+    }
+
     // MARK: - weeklyCompletions
 
     @Test("Weekly completions returns 7 buckets, oldest first, ending today, with empty days as zero")

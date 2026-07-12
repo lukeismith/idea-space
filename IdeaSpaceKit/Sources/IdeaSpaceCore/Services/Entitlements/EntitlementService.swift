@@ -163,9 +163,11 @@ public final class EntitlementService: EntitlementProviding {
 
     // MARK: - Ledger helpers
 
-    /// "yyyy-MM" in the device's current calendar; numeric so it is locale-stable.
+    /// Gregorian "yyyy-MM" in the device's time zone. Pinned to Gregorian so a
+    /// change of the user's calendar preference (Buddhist, Japanese, …) can't
+    /// mint a new key mid-month and reset the Basic cap.
     static func monthKey(for date: Date) -> String {
-        let parts = Calendar.current.dateComponents([.year, .month], from: date)
+        let parts = Calendar(identifier: .gregorian).dateComponents([.year, .month], from: date)
         return String(format: "%04d-%02d", parts.year ?? 1970, parts.month ?? 1)
     }
 

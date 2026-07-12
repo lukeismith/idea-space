@@ -116,6 +116,51 @@ struct NextActionEngineTests {
         #expect(NextActionEngine.nextAction(for: project) == nil)
     }
 
+    @Test("A pinned milestone redirects to its first incomplete leaf, never itself")
+    func pinnedMilestoneRedirectsToLeaf() throws {
+        let context = try S.makeContext()
+        let project = S.addProject(context)
+        // An earlier unpinned task exists; the pinned milestone must still win,
+        // but through its own first incomplete leaf.
+        _ = S.addNode(context, project: project, title: "earlier", orderIndex: 0)
+        let m = S.addNode(context, project: project, title: "pinnedGroup", kind: .milestone,
+                          orderIndex: 1, pinned: true)
+        _ = S.addNode(context, project: project, title: "done", orderIndex: 0, parent: m, isComplete: true)
+        let target = S.addNode(context, project: project, title: "insidePinned", orderIndex: 1, parent: m)
+        try context.save()
+
+        let action = NextActionEngine.nextAction(for: project)
+        #expect(action?.id == target.id)
+        #expect(action?.kind == .task)
+    }
+
+    @Test("A pinned milestone with no incomplete leaves is inert; leaf rule applies")
+    func pinnedExhaustedMilestoneInert() throws {
+        let context = try S.makeContext()
+        let project = S.addProject(context)
+        let m = S.addNode(context, project: project, title: "pinnedDoneGroup", kind: .milestone,
+                          orderIndex: 0, pinned: true)
+        _ = S.addNode(context, project: project, title: "done", orderIndex: 0, parent: m, isComplete: true)
+        let fallback = S.addNode(context, project: project, title: "elsewhere", orderIndex: 1)
+        try context.save()
+
+        #expect(NextActionEngine.nextAction(for: project)?.id == fallback.id)
+    }
+
+    @Test("A pinned childless milestone never surfaces as the next action")
+    func pinnedChildlessMilestoneNeverReturned() throws {
+        let context = try S.makeContext()
+        let project = S.addProject(context)
+        _ = S.addNode(context, project: project, title: "emptyPinned", kind: .milestone,
+                      orderIndex: 0, pinned: true)
+        let task = S.addNode(context, project: project, title: "realWork", orderIndex: 1)
+        try context.save()
+
+        let action = NextActionEngine.nextAction(for: project)
+        #expect(action?.id == task.id)
+        #expect(action?.kind == .task)
+    }
+
     // MARK: - todayItems
 
     @Test("todayItems includes one entry per active project that has a next action")

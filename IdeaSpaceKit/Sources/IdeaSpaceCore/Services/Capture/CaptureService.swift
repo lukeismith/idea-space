@@ -19,8 +19,28 @@ public final class CaptureService {
     public func capture(_ input: CaptureInput, in context: ModelContext) throws -> Idea {
         let idea = try makeIdea(for: input, in: context)
         idea.status = .inbox
-        try context.save()
+        do {
+            try context.save()
+        } catch {
+            // A failed save must not strand a voice recording: the file was
+            // already moved into the audio directory, so put it back where the
+            // caller can retry from, and withdraw the pending inserts.
+            unwindFailedCapture(of: idea, input: input, in: context)
+            throw error
+        }
         return idea
+    }
+
+    private func unwindFailedCapture(of idea: Idea, input: CaptureInput, in context: ModelContext) {
+        if case .voice(let recordingURL) = input,
+           let filename = idea.attachments?.first(where: { $0.type == .audio })?.localFilename {
+            let stored = Persistence.audioDirectory().appending(path: filename)
+            try? FileManager.default.moveItem(at: stored, to: recordingURL)
+        }
+        for attachment in idea.attachments ?? [] {
+            context.delete(attachment)
+        }
+        context.delete(idea)
     }
 
     private func makeIdea(for input: CaptureInput, in context: ModelContext) throws -> Idea {

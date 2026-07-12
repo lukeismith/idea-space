@@ -7,6 +7,7 @@ import SwiftUI
 public struct CelebrationView<Trigger: Equatable>: View {
     private let trigger: Trigger
     @State private var controller = ConfettiController()
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private let duration: TimeInterval = 1.5
 
@@ -25,7 +26,12 @@ public struct CelebrationView<Trigger: Equatable>: View {
         }
         .allowsHitTesting(false)
         .onChange(of: trigger) { _, _ in
-            controller.fire(duration: duration)
+            if reduceMotion {
+                // Keep the moment (haptic crescendo), drop the particle motion.
+                Haptics.success()
+            } else {
+                controller.fire(duration: duration)
+            }
         }
         .accessibilityHidden(true)
     }

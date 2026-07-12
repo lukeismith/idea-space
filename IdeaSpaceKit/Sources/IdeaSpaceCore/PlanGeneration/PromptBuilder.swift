@@ -80,12 +80,31 @@ public enum PromptBuilder {
         }
     }
 
+    /// The idea summary shares the ~4k-token window with the instructions, the
+    /// task rules, and the generated plan itself. Long captures (a rambling
+    /// voice transcript especially) must be cut or the request overflows the
+    /// window and generation fails outright. ~4 chars/token ⇒ this budget keeps
+    /// the summary near 1k tokens, leaving room for rules and the response.
+    static let summaryCharacterBudget = 4000
+
     private static func summary(of idea: IdeaContext) -> String {
         var parts: [String] = [idea.text]
         if let transcript = idea.transcript { parts.append("Voice note: \(transcript)") }
         if let caption = idea.photoCaption { parts.append("Photo: \(caption)") }
-        return parts
+        let joined = parts
             .filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
             .joined(separator: "\n")
+        return truncated(joined, to: summaryCharacterBudget)
+    }
+
+    /// Head-truncate at a word boundary — captures front-load the actual idea.
+    static func truncated(_ text: String, to budget: Int) -> String {
+        guard text.count > budget else { return text }
+        let slice = text.prefix(budget)
+        if let lastBreak = slice.lastIndex(where: \.isWhitespace),
+           slice.distance(from: slice.startIndex, to: lastBreak) > budget / 2 {
+            return String(slice[..<lastBreak]) + "…"
+        }
+        return String(slice) + "…"
     }
 }

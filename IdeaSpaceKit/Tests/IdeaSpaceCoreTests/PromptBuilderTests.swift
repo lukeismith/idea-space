@@ -103,4 +103,36 @@ struct PromptBuilderTests {
         #expect(prompt.contains("rotten"))
         #expect(prompt.contains("leaning fence panel"))
     }
+
+    @Test("A very long transcript is truncated so the prompt fits the model's context window")
+    func longTranscriptTruncated() {
+        let rambling = Array(repeating: "and then maybe we could also redo the trim around the windows", count: 600)
+            .joined(separator: " ")   // ~37k chars
+        let idea = IdeaContext(text: "Fix up the sunroom", transcript: rambling, profile: ToneProfile())
+
+        let plan = PromptBuilder.planPrompt(for: idea, complexity: .complex)
+        let classify = PromptBuilder.complexityPrompt(for: idea)
+
+        // Budget + fixed rule text; generous slack, but far below the raw 37k.
+        #expect(plan.count < PromptBuilder.summaryCharacterBudget + 2000)
+        #expect(classify.count < PromptBuilder.summaryCharacterBudget + 1000)
+        // The idea itself (front of the summary) must survive the cut.
+        #expect(plan.contains("Fix up the sunroom"))
+        #expect(plan.contains("…"))
+    }
+
+    @Test("Short prompts are never truncated and word boundaries are respected")
+    func truncationBehavior() {
+        #expect(PromptBuilder.truncated("short text", to: 100) == "short text")
+
+        let long = Array(repeating: "word", count: 50).joined(separator: " ")  // 249 chars
+        let cut = PromptBuilder.truncated(long, to: 100)
+        #expect(cut.count <= 101)
+        #expect(cut.hasSuffix("…"))
+        #expect(!cut.dropLast().hasSuffix("wor"))   // no mid-word cut
+
+        // Whitespace-free input still hard-cuts rather than overflowing.
+        let unbroken = String(repeating: "a", count: 300)
+        #expect(PromptBuilder.truncated(unbroken, to: 100).count == 101)
+    }
 }

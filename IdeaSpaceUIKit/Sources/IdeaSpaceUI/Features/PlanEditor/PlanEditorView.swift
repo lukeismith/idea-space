@@ -133,7 +133,7 @@ struct PlanEditorView: View {
     // MARK: - Add
 
     private func addTask() {
-        let node = PlanNode(title: "", kind: .task, orderIndex: project.topLevelNodes.count)
+        let node = PlanNode(title: "", kind: .task, orderIndex: nextOrderIndex(project.topLevelNodes))
         node.project = project
         modelContext.insert(node)
         reindexTopLevel()
@@ -141,7 +141,7 @@ struct PlanEditorView: View {
     }
 
     private func addMilestone() {
-        let node = PlanNode(title: "", kind: .milestone, orderIndex: project.topLevelNodes.count)
+        let node = PlanNode(title: "", kind: .milestone, orderIndex: nextOrderIndex(project.topLevelNodes))
         node.project = project
         modelContext.insert(node)
         reindexTopLevel()
@@ -149,7 +149,7 @@ struct PlanEditorView: View {
     }
 
     private func addTask(under milestone: PlanNode) {
-        let node = PlanNode(title: "", kind: .task, orderIndex: (milestone.children ?? []).count)
+        let node = PlanNode(title: "", kind: .task, orderIndex: nextOrderIndex(milestone.children ?? []))
         node.parent = milestone
         node.project = project
         modelContext.insert(node)
@@ -161,7 +161,7 @@ struct PlanEditorView: View {
 
     private func indent(_ task: PlanNode) {
         guard let milestone = milestones.last else { return }
-        task.orderIndex = (milestone.children ?? []).count
+        task.orderIndex = nextOrderIndex(milestone.children ?? [])
         task.parent = milestone
         reindexChildren(of: milestone)
         reindexTopLevel()
@@ -170,7 +170,7 @@ struct PlanEditorView: View {
 
     private func outdent(_ task: PlanNode, from milestone: PlanNode) {
         task.parent = nil
-        task.orderIndex = project.topLevelNodes.count
+        task.orderIndex = nextOrderIndex(project.topLevelNodes)
         reindexChildren(of: milestone)
         reindexTopLevel()
         save()
@@ -322,3 +322,9 @@ private struct MilestoneHeaderRow: View {
         .modelContainer(container)
 }
 #endif
+
+/// Deleting low-index nodes then appending used count-based indices, which
+/// collide with survivors and make DFS order nondeterministic.
+private func nextOrderIndex(_ nodes: [PlanNode]) -> Int {
+    (nodes.map(\.orderIndex).max() ?? -1) + 1
+}

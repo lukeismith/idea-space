@@ -239,6 +239,9 @@ public struct OnboardingRootView: View {
         profile.onboardingComplete = true
         try? modelContext.save()
 
+        // The shell reschedules on the next foreground transition only; without
+        // this, a first-day opt-in gets no reminder until the second launch.
+        NotificationScheduler.reschedule(context: modelContext)
         environment.analytics.track(.trialStarted())
         onComplete()
     }

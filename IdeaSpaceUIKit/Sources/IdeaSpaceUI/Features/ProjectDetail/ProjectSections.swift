@@ -181,8 +181,13 @@ struct ProjectNotesSection: View {
                         .strokeBorder(Theme.separator, lineWidth: 1)
                 )
                 .onChange(of: text) { _, newValue in
+                    // `loaded` is already true when the onAppear assignment's
+                    // change event arrives, so also skip no-op write-backs —
+                    // they would dirty the model (and CloudKit) on every visit.
                     guard loaded else { return }
-                    project.notes = RichText.encode(newValue)
+                    let encoded = RichText.encode(newValue)
+                    guard encoded != project.notes else { return }
+                    project.notes = encoded
                     project.notesPlainText = String(newValue.characters)
                 }
         }

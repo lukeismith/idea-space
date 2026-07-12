@@ -40,13 +40,15 @@ struct PlanNodeEditorSheet: View {
                     }
                 }
 
-                Section {
-                    Toggle(isOn: pinBinding) {
-                        Label("Pin as next action", systemImage: "pin")
+                if node.kind == .task {
+                    Section {
+                        Toggle(isOn: pinBinding) {
+                            Label("Pin as next action", systemImage: "pin")
+                        }
+                        .tint(Theme.accent)
+                    } footer: {
+                        Text("Pinning overrides the automatic next action for this project.")
                     }
-                    .tint(Theme.accent)
-                } footer: {
-                    Text("Pinning overrides the automatic next action for this project.")
                 }
 
                 Section {

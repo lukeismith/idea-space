@@ -137,7 +137,14 @@ private struct MembershipSection: View {
     }
 
     private func trialCountdown(until endsAt: Date) -> String {
-        let days = Calendar.current.dateComponents([.day], from: .now, to: endsAt).day ?? 0
+        // Calendar-day distance, not elapsed 24h periods: a trial ending
+        // tomorrow evening must read "1 day left", not "ends today".
+        let calendar = Calendar.current
+        let days = calendar.dateComponents(
+            [.day],
+            from: calendar.startOfDay(for: .now),
+            to: calendar.startOfDay(for: endsAt)
+        ).day ?? 0
         if days <= 0 { return "ends today" }
         return "\(days) day\(days == 1 ? "" : "s") left"
     }
@@ -205,6 +212,10 @@ private struct PreferencesSection: View {
                         Text(hourLabel(hour)).tag(hour)
                     }
                 }
+                .onChange(of: profile.notificationHour) {
+                    save()
+                    NotificationScheduler.reschedule(context: modelContext)
+                }
                 if !profile.notificationsAuthorized {
                     Text("Turn on notifications for idea-space in the Settings app to receive reminders.")
                         .font(Theme.Font.footnote)
@@ -248,13 +259,22 @@ private struct PreferencesSection: View {
 
     // MARK: Notifications
 
+    /// Every change reschedules immediately — the shell only re-rolls the queue
+    /// on the NEXT foreground, which would silently delay changes made here.
     private var reminderBinding: Binding<Bool> {
         Binding(
             get: { profile.notificationAppetite == .daily },
             set: { isOn in
                 profile.notificationAppetite = isOn ? .daily : .none
                 save()
-                if isOn { Task { await requestAuthorizationIfNeeded() } }
+                if isOn {
+                    Task {
+                        await requestAuthorizationIfNeeded()
+                        NotificationScheduler.reschedule(context: modelContext)
+                    }
+                } else {
+                    NotificationScheduler.reschedule(context: modelContext)
+                }
             }
         )
     }
@@ -283,6 +303,7 @@ private struct PreferencesSection: View {
         guard profile.notificationsAuthorized != value else { return }
         profile.notificationsAuthorized = value
         save()
+        NotificationScheduler.reschedule(context: modelContext)
     }
 
     private func hourLabel(_ hour: Int) -> String {

@@ -181,6 +181,11 @@ private struct TaskRow: View {
         .accessibilityLabel(node.title)
         .accessibilityValue(node.isComplete ? "Completed" : (isHighlighted ? "Next action" : "Not started"))
         .accessibilityAddTraits(onTapNode == nil ? [] : .isButton)
+        // The visual CheckToggle is hidden from VoiceOver, so the combined row
+        // must expose check-off itself; activation is reserved for the editor.
+        .accessibilityAction(named: node.isComplete ? "Mark incomplete" : "Mark complete") {
+            onToggle(node)
+        }
     }
 
     @ViewBuilder private var rowBackground: some View {

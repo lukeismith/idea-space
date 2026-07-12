@@ -48,6 +48,7 @@ struct RootView: View {
         .onOpenURL(perform: route(_:))
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
+            Task { await env.entitlements.refresh() }
             try? AudioCleanup.sweep(context: modelContext)
             NotificationScheduler.reschedule(context: modelContext)
             WidgetCenter.shared.reloadAllTimelines()
@@ -63,7 +64,7 @@ struct RootView: View {
     private func route(_ url: URL) {
         guard url.scheme == "ideaspace" else { return }
         switch url.host() {
-        case "capture": showCapture = true
+        case "capture": if !needsOnboarding { showCapture = true }
         case "today": selectedTab = .today
         default: break
         }

@@ -142,27 +142,43 @@ struct IdeaDetailView: View {
         }
     }
 
-    private var triageBar: some View {
-        HStack(spacing: Theme.Spacing.s) {
-            triageButton("Someday", "moon.zzz") {
-                InboxTriage.move(idea, to: .someday, destination: "someday", env: env, context: modelContext)
-                dismiss()
-            }
-            triageButton("Archive", "archivebox") {
-                InboxTriage.move(idea, to: .archived, destination: "archive", env: env, context: modelContext)
-                dismiss()
-            }
+    /// A promoted idea lives on as its project — the stale detail view (reached
+    /// by popping back after a promote) must not offer Someday/Archive, which
+    /// would strand a project-bearing idea back in the triage lists.
+    @ViewBuilder private var triageBar: some View {
+        if idea.status == .promoted {
             Button(action: promote) {
-                Label("Promote", systemImage: "arrow.up.forward.circle.fill")
+                Label("Open project", systemImage: "arrow.up.forward.circle.fill")
                     .font(Theme.Font.headline)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, Theme.Spacing.xs)
             }
             .buttonStyle(.borderedProminent)
             .tint(Theme.accent)
+            .padding(Theme.Spacing.m)
+            .background(.bar)
+        } else {
+            HStack(spacing: Theme.Spacing.s) {
+                triageButton("Someday", "moon.zzz") {
+                    InboxTriage.move(idea, to: .someday, destination: "someday", env: env, context: modelContext)
+                    dismiss()
+                }
+                triageButton("Archive", "archivebox") {
+                    InboxTriage.move(idea, to: .archived, destination: "archive", env: env, context: modelContext)
+                    dismiss()
+                }
+                Button(action: promote) {
+                    Label("Promote", systemImage: "arrow.up.forward.circle.fill")
+                        .font(Theme.Font.headline)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, Theme.Spacing.xs)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(Theme.accent)
+            }
+            .padding(Theme.Spacing.m)
+            .background(.bar)
         }
-        .padding(Theme.Spacing.m)
-        .background(.bar)
     }
 
     private func triageButton(_ title: String, _ icon: String, action: @escaping () -> Void) -> some View {

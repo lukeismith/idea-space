@@ -261,6 +261,7 @@ public struct ProjectDetailView: View {
     }
 
     private func runGeneration(with generator: any PlanGenerating) {
+        generationTask?.cancel()
         planSheet = nil
         isGenerating = true
         let context = ideaContext()
@@ -273,9 +274,14 @@ public struct ProjectDetailView: View {
                 presentReview(draft)
             } catch is CancellationError {
                 isGenerating = false
+            } catch PlanGenerationError.cancelled {
+                // User-initiated cancel; never surface it as an error.
+                isGenerating = false
             } catch {
                 isGenerating = false
-                generationError = friendlyMessage(error)
+                if !Task.isCancelled {
+                    generationError = friendlyMessage(error)
+                }
             }
         }
     }
@@ -284,7 +290,7 @@ public struct ProjectDetailView: View {
     /// button, the AI gate, and the generation-error fallback.
     private func beginTemplateAutoMatch() {
         let matches = TemplateEngine.match(context: ideaContext())
-        if let top = matches.first {
+        if let top = matches.first, top.score >= TemplatePlanGenerator.matchThreshold {
             presentReview(TemplateEngine.instantiate(top.template, confidence: top.score))
         } else {
             planSheet = .templatePicker
@@ -352,8 +358,18 @@ public struct ProjectDetailView: View {
         Binding(
             get: { project.status },
             set: { newValue in
+                let wasDone = project.status == .done
                 project.status = newValue
-                project.completedAt = (newValue == .done) ? (project.completedAt ?? .now) : nil
+                switch newValue {
+                case .done: project.completedAt = project.completedAt ?? .now
+                case .active: project.completedAt = nil
+                case .archived: break   // preserve the completion date
+                }
+                if newValue == .done, !wasDone {
+                    // The status menu is a completion path too (design §12);
+                    // completeProject() bypasses this binding, so no double-fire.
+                    environment.analytics.track(.projectCompleted())
+                }
                 save()
             }
         )

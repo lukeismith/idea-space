@@ -35,7 +35,7 @@ public enum StatsEngine {
         let todayStart = calendar.startOfDay(for: today)
         var cursor = todayStart
         if !days.contains(todayStart) {
-            guard let yesterday = calendar.date(byAdding: .day, value: -1, to: todayStart),
+            guard let yesterday = previousDayStart(of: todayStart, calendar: calendar),
                   days.contains(yesterday) else {
                 return 0
             }
@@ -45,10 +45,18 @@ public enum StatsEngine {
         var count = 0
         while days.contains(cursor) {
             count += 1
-            guard let previous = calendar.date(byAdding: .day, value: -1, to: cursor) else { break }
+            guard let previous = previousDayStart(of: cursor, calendar: calendar) else { break }
             cursor = previous
         }
         return count
+    }
+
+    /// `byAdding: .day` preserves the wall-clock time, which after crossing a
+    /// midnight DST transition (a day whose start is e.g. 01:00) stops matching
+    /// `startOfDay` values — so every step is re-normalized to the day's start.
+    private static func previousDayStart(of dayStart: Date, calendar: Calendar) -> Date? {
+        calendar.date(byAdding: .day, value: -1, to: dayStart)
+            .map { calendar.startOfDay(for: $0) }
     }
 
     /// Seven day-buckets, oldest first, the last bucket being `today`. Each
@@ -80,7 +88,10 @@ public enum StatsEngine {
         for node in nodes {
             let children = node.orderedChildren
             if children.isEmpty {
-                result.append(node)
+                // A childless milestone is a grouping node, not an actionable
+                // leaf — excluding it keeps progress, the finish prompt, and
+                // the next-action engine consistent.
+                if node.kind != .milestone { result.append(node) }
             } else {
                 result.append(contentsOf: leaves(in: children))
             }

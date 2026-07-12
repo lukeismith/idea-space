@@ -16,8 +16,11 @@ public enum ProjectFactory {
         project.notesPlainText = idea.bodyPlainText
         context.insert(project)
         idea.status = .promoted
+        // Hand attachments to the project entirely — keeping the idea link
+        // would let a future idea deletion cascade into the project's photos.
         for attachment in idea.attachments ?? [] {
             attachment.project = project
+            attachment.idea = nil
         }
         try context.save()
         return project
@@ -50,9 +53,10 @@ public enum ProjectFactory {
             }
         }
 
-        let existingMaterials = Set((project.materials ?? []).map { $0.name.lowercased() })
+        var existingMaterials = Set((project.materials ?? []).map { $0.name.lowercased() })
         var nextIndex = (project.materials ?? []).count
         for name in draft.materials where !existingMaterials.contains(name.lowercased()) {
+            existingMaterials.insert(name.lowercased())
             let material = Material(name: name, orderIndex: nextIndex)
             material.project = project
             context.insert(material)
