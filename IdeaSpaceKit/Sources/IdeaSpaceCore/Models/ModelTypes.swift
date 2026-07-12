@@ -40,6 +40,12 @@ public enum StructureAppetite: String, Codable, Sendable, CaseIterable {
     case light, balanced, detailed
 }
 
+/// Canonical project-kind vocabulary — onboarding and settings must offer the
+/// SAME strings or selections silently stop round-tripping.
+public enum ProjectKinds {
+    public static let all = ["Home & DIY", "Creative", "Business", "Personal", "Software"]
+}
+
 public enum NotificationAppetite: String, Codable, Sendable, CaseIterable {
     case none, daily
 }

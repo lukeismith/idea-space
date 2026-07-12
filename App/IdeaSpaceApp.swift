@@ -13,6 +13,7 @@ struct IdeaSpaceApp: App {
         } catch {
             fatalError("Failed to build the model container: \(error)")
         }
+        NotificationRouter.shared.install()
     }
 
     var body: some Scene {

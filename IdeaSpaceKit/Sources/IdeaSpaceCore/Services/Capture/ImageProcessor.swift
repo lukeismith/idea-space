@@ -6,18 +6,18 @@ import UniformTypeIdentifiers
 // CGImageDestination) so the core module builds and tests on macOS without
 // UIKit. Downscale to a bounded longest edge, then recompress lossily to HEIC
 // when the platform ships an encoder, otherwise JPEG (design §2.4).
-enum ImageProcessor {
+public enum ImageProcessor {
     /// Longest edge of the stored photo.
-    static let maxPixelSize = 2048
+    public static let maxPixelSize = 2048
     /// Lossy quality for both HEIC and JPEG.
-    static let compressionQuality = 0.8
+    public static let compressionQuality = 0.8
 
-    enum ProcessingError: Error, Equatable {
+    public enum ProcessingError: Error, Equatable {
         case decodeFailed
         case encodeFailed
     }
 
-    static func compress(
+    public static func compress(
         _ imageData: Data,
         maxPixelSize: Int = ImageProcessor.maxPixelSize,
         quality: Double = ImageProcessor.compressionQuality
