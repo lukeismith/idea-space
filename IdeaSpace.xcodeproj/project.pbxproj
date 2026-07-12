@@ -8,9 +8,11 @@
 
 /* Begin PBXBuildFile section */
 		125A619FD5C5960D91AC08E9 /* Products.storekit in Resources */ = {isa = PBXBuildFile; fileRef = 4F3D5EAC2DE5A4C0EBCFA0B7 /* Products.storekit */; };
+		135F1E5658ABCF65CDC93D03 /* JourneySupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 176C0EABB75C21C1B1AFFDCC /* JourneySupport.swift */; };
 		1CEDB2E186298386E71E3628 /* IdeaSpaceWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 71C0A7B022F1599B3F63AED4 /* IdeaSpaceWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		3BF0E70EA41CD57A001BD53E /* IdeaSpaceApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71BC3DA7220A7009DE9836F0 /* IdeaSpaceApp.swift */; };
 		3D5AA466D14C0F4EEEA145DC /* IdeaSpaceUI in Frameworks */ = {isa = PBXBuildFile; productRef = CC1DE76A101147C8A44A14F7 /* IdeaSpaceUI */; };
+		6A1F65B1CC36D575787C0263 /* NotificationRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50F3F5EF27AD70EB5CD9A6BF /* NotificationRouter.swift */; };
 		81921358CF0C7731270E66E0 /* IdeaSpaceShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 31C86962C7884F5AF686BC99 /* IdeaSpaceShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		87648D07B513E463F99A699E /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D35B98195261C8AE53F860BB /* ShareViewController.swift */; };
 		8D4920C6669A75DB6AE9DD27 /* IdeaSpaceCore in Frameworks */ = {isa = PBXBuildFile; productRef = A4FCDAB386E627F5FBEA3AE6 /* IdeaSpaceCore */; };
@@ -22,6 +24,13 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		2AEA24FDAB07CA8AE12DC94B /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = D5A25D1C462AE4D50AB4A405 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 35A427360342B4266E3087E0;
+			remoteInfo = IdeaSpace;
+		};
 		634B31191580A2FA1299A8F8 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = D5A25D1C462AE4D50AB4A405 /* Project object */;
@@ -55,12 +64,14 @@
 
 /* Begin PBXFileReference section */
 		0F8D831E9C01862B5AFC689F /* IdeaSpaceWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = IdeaSpaceWidget.entitlements; sourceTree = "<group>"; };
+		176C0EABB75C21C1B1AFFDCC /* JourneySupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JourneySupport.swift; sourceTree = "<group>"; };
 		1936348BD6CCCFEB04D2CF53 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		1F886A61A261D8F29A1F6010 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		217CD676177FF6BD977084EE /* IdeaSpaceUIKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = IdeaSpaceUIKit; path = IdeaSpaceUIKit; sourceTree = SOURCE_ROOT; };
 		31C86962C7884F5AF686BC99 /* IdeaSpaceShare.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = IdeaSpaceShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		3ECE660D50953DB368729B9B /* IdeaSpace.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = IdeaSpace.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		4F3D5EAC2DE5A4C0EBCFA0B7 /* Products.storekit */ = {isa = PBXFileReference; path = Products.storekit; sourceTree = "<group>"; };
+		50F3F5EF27AD70EB5CD9A6BF /* NotificationRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationRouter.swift; sourceTree = "<group>"; };
 		71BC3DA7220A7009DE9836F0 /* IdeaSpaceApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IdeaSpaceApp.swift; sourceTree = "<group>"; };
 		71C0A7B022F1599B3F63AED4 /* IdeaSpaceWidget.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = IdeaSpaceWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		7332D64E0B16BE25D266B329 /* IdeaSpace.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = IdeaSpace.entitlements; sourceTree = "<group>"; };
@@ -70,6 +81,7 @@
 		D35B98195261C8AE53F860BB /* ShareViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
 		E25140706307CE8EF4F6E966 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		E96A22A8AE509A265819CDE0 /* IdeaSpaceKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = IdeaSpaceKit; path = IdeaSpaceKit; sourceTree = SOURCE_ROOT; };
+		EC3FEF5694B6C354B914516C /* IdeaSpaceUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = IdeaSpaceUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		FB2B80C03D210BB62359B48A /* IdeaSpaceWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IdeaSpaceWidget.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -102,6 +114,14 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		0509AAFB94E282365A1D5AF3 /* UITests */ = {
+			isa = PBXGroup;
+			children = (
+				176C0EABB75C21C1B1AFFDCC /* JourneySupport.swift */,
+			);
+			path = UITests;
+			sourceTree = "<group>";
+		};
 		13FD5749D5506DAE6A09D7CD /* App */ = {
 			isa = PBXGroup;
 			children = (
@@ -109,6 +129,7 @@
 				7332D64E0B16BE25D266B329 /* IdeaSpace.entitlements */,
 				71BC3DA7220A7009DE9836F0 /* IdeaSpaceApp.swift */,
 				E25140706307CE8EF4F6E966 /* Info.plist */,
+				50F3F5EF27AD70EB5CD9A6BF /* NotificationRouter.swift */,
 				4F3D5EAC2DE5A4C0EBCFA0B7 /* Products.storekit */,
 				1936348BD6CCCFEB04D2CF53 /* RootView.swift */,
 			);
@@ -120,6 +141,7 @@
 			children = (
 				3ECE660D50953DB368729B9B /* IdeaSpace.app */,
 				31C86962C7884F5AF686BC99 /* IdeaSpaceShare.appex */,
+				EC3FEF5694B6C354B914516C /* IdeaSpaceUITests.xctest */,
 				71C0A7B022F1599B3F63AED4 /* IdeaSpaceWidget.appex */,
 			);
 			name = Products;
@@ -141,6 +163,7 @@
 				13FD5749D5506DAE6A09D7CD /* App */,
 				A42C0D5C5A89343EE410BF91 /* Packages */,
 				D952390C9C9FDBBF7D3AABE0 /* ShareExt */,
+				0509AAFB94E282365A1D5AF3 /* UITests */,
 				5E10741BC532C1CE8CEFDE36 /* Widget */,
 				2D9EA7AC372E5C958BCB5AF5 /* Products */,
 			);
@@ -168,6 +191,24 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		28DBD92E5D554ADF53EB5A9A /* IdeaSpaceUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B0FB2A7E6C46AF8172E29141 /* Build configuration list for PBXNativeTarget "IdeaSpaceUITests" */;
+			buildPhases = (
+				128CFF406B8200B3BBA5A5A8 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				64D8FD08AC3B3F6B99B6DD38 /* PBXTargetDependency */,
+			);
+			name = IdeaSpaceUITests;
+			packageProductDependencies = (
+			);
+			productName = IdeaSpaceUITests;
+			productReference = EC3FEF5694B6C354B914516C /* IdeaSpaceUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 		35A427360342B4266E3087E0 /* IdeaSpace */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 737ECDEE836A83AFDCDF3DAE /* Build configuration list for PBXNativeTarget "IdeaSpace" */;
@@ -239,6 +280,9 @@
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1430;
 				TargetAttributes = {
+					28DBD92E5D554ADF53EB5A9A = {
+						TestTargetID = 35A427360342B4266E3087E0;
+					};
 				};
 			};
 			buildConfigurationList = 897A7490F8367935EF319346 /* Build configuration list for PBXProject "IdeaSpace" */;
@@ -261,6 +305,7 @@
 			targets = (
 				35A427360342B4266E3087E0 /* IdeaSpace */,
 				DC08CF2412FE22E21D8AD645 /* IdeaSpaceShare */,
+				28DBD92E5D554ADF53EB5A9A /* IdeaSpaceUITests */,
 				B549942D34E7DF42BC5CD486 /* IdeaSpaceWidget */,
 			);
 		};
@@ -279,6 +324,14 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		128CFF406B8200B3BBA5A5A8 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				135F1E5658ABCF65CDC93D03 /* JourneySupport.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		1F50B50D2EAFC23EF400E9B9 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -292,6 +345,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				3BF0E70EA41CD57A001BD53E /* IdeaSpaceApp.swift in Sources */,
+				6A1F65B1CC36D575787C0263 /* NotificationRouter.swift in Sources */,
 				D8D9639E68A3ED1B9DD3951E /* RootView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -307,6 +361,11 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		64D8FD08AC3B3F6B99B6DD38 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 35A427360342B4266E3087E0 /* IdeaSpace */;
+			targetProxy = 2AEA24FDAB07CA8AE12DC94B /* PBXContainerItemProxy */;
+		};
 		C113F18BFB208B60788702EB /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = DC08CF2412FE22E21D8AD645 /* IdeaSpaceShare */;
@@ -337,6 +396,23 @@
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
+		};
+		29D731E903C192232CECD864 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.lukesmith.ideaspace.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = IdeaSpace;
+			};
+			name = Release;
 		};
 		31B502380256480ECA750467 /* Release */ = {
 			isa = XCBuildConfiguration;
@@ -551,6 +627,23 @@
 			};
 			name = Debug;
 		};
+		F2C675A91E6BE27FDD4A6028 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.lukesmith.ideaspace.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = IdeaSpace;
+			};
+			name = Debug;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -577,6 +670,15 @@
 			buildConfigurations = (
 				BDBB65B9079EF92D913B7A59 /* Debug */,
 				7C5ABE0EE880F1DE1F1D8B3C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		B0FB2A7E6C46AF8172E29141 /* Build configuration list for PBXNativeTarget "IdeaSpaceUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F2C675A91E6BE27FDD4A6028 /* Debug */,
+				29D731E903C192232CECD864 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;

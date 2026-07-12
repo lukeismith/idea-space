@@ -24,8 +24,8 @@ final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate {
             if route == "today" {
                 NotificationRouter.shared.openToday.send()
             }
-            completionHandler()
         }
+        completionHandler()
     }
 
     nonisolated func userNotificationCenter(

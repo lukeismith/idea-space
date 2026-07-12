@@ -46,7 +46,7 @@ struct NextActionProvider: TimelineProvider {
 
     private static func currentEntry() -> NextActionEntry {
         guard let container = try? Persistence.modelContainer() else {
-            return NextActionEntry(date: .now, snapshot: .empty)
+            return NextActionEntry(date: .now, snapshot: WidgetSnapshotProvider.empty)
         }
         return NextActionEntry(date: .now, snapshot: WidgetSnapshotProvider.snapshot(container: container))
     }

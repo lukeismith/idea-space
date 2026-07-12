@@ -39,6 +39,17 @@
          </BuildableReference>
       </MacroExpansion>
       <Testables>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "28DBD92E5D554ADF53EB5A9A"
+               BuildableName = "IdeaSpaceUITests.xctest"
+               BlueprintName = "IdeaSpaceUITests"
+               ReferencedContainer = "container:IdeaSpace.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
       <CommandLineArguments>
       </CommandLineArguments>

@@ -26,6 +26,8 @@ schemes:
       storeKitConfiguration: App/Products.storekit
     test:
       config: Debug
+      targets:
+        - IdeaSpaceUITests
 targets:
   IdeaSpace:
     type: application
@@ -61,6 +63,18 @@ targets:
       path: App/IdeaSpace.entitlements
       properties:
         com.apple.security.application-groups: [group.com.lukesmith.ideaspace]
+  IdeaSpaceUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: UITests
+    dependencies:
+      - target: IdeaSpace
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.lukesmith.ideaspace.uitests
+        TEST_TARGET_NAME: IdeaSpace
+        GENERATE_INFOPLIST_FILE: YES
   IdeaSpaceWidget:
     type: app-extension
     platform: iOS
