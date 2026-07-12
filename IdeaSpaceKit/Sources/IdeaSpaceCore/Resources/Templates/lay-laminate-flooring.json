@@ -1,0 +1,51 @@
+{
+  "id": "lay-laminate-flooring",
+  "title": "Lay Laminate Flooring",
+  "keywords": ["laminate", "laminate flooring", "flooring", "floating floor", "click flooring", "lay flooring", "underlayment", "vinyl plank", "new floor"],
+  "domainTag": "diy",
+  "complexity": "complex",
+  "materials": [
+    "Laminate planks (measured area plus 10% overage)",
+    "Foam underlayment (if not pre-attached)",
+    "Expansion spacers",
+    "Tapping block and pull bar",
+    "Rubber mallet",
+    "Circular saw or jigsaw",
+    "Utility knife",
+    "Tape measure and speed square",
+    "Transition strips",
+    "Baseboard and quarter round",
+    "Knee pads",
+    "Pencil"
+  ],
+  "milestones": [
+    {
+      "title": "Prep the subfloor",
+      "steps": [
+        {"title": "This weekend, measure the room, add 10% overage, and buy the laminate and underlayment.", "detail": "The overage covers cuts and mistakes and leaves spares for future repairs. Buy from one dye lot.", "effortMinutes": 45},
+        {"title": "Acclimate the planks in the room for 48 hours before installing.", "detail": "Laminate expands and contracts with humidity. Skipping acclimation causes buckling or gaps later.", "effortMinutes": 20},
+        {"title": "Clear the room and remove the old baseboard and any old flooring.", "effortMinutes": 90},
+        {"title": "Clean the subfloor and check it's flat, filling any low spots.", "detail": "Any dip beyond the maker's tolerance telegraphs through and stresses the joints. Flatness is worth the time.", "effortMinutes": 60}
+      ]
+    },
+    {
+      "title": "Install",
+      "steps": [
+        {"title": "Roll out the underlayment, taping the seams.", "effortMinutes": 45},
+        {"title": "Plan the layout so the last row isn't a sliver, and set expansion spacers at the walls.", "effortMinutes": 40},
+        {"title": "Lay the first row, cutting the last plank to fit.", "effortMinutes": 60},
+        {"title": "Continue row by row, staggering the end joints and tapping planks tight.", "detail": "Staggered joints, offset at least 6 to 8 inches, are what make the floor strong. This is the long stretch — pace yourself.", "effortMinutes": 180},
+        {"title": "Notch planks around door frames and vents.", "effortMinutes": 60},
+        {"title": "Cut and fit the final row to width.", "effortMinutes": 60}
+      ]
+    },
+    {
+      "title": "Finish",
+      "steps": [
+        {"title": "Remove the spacers and install transition strips at the doorways.", "effortMinutes": 45},
+        {"title": "Reinstall or add baseboard and quarter round.", "effortMinutes": 60},
+        {"title": "Clean the floor and check for any loose planks.", "effortMinutes": 20}
+      ]
+    }
+  ]
+}

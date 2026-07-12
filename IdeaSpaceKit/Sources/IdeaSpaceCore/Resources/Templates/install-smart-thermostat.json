@@ -1,0 +1,33 @@
+{
+  "id": "install-smart-thermostat",
+  "title": "Install a Smart Thermostat",
+  "keywords": ["smart thermostat", "thermostat", "nest", "ecobee", "hvac", "heating", "cooling", "install thermostat", "c-wire", "smart home"],
+  "domainTag": "home",
+  "complexity": "simple",
+  "materials": [
+    "Smart thermostat",
+    "Phillips and flathead screwdrivers",
+    "Smartphone with the thermostat app installed",
+    "C-wire adapter (if your system lacks a C-wire)",
+    "Painter's tape and pen to label wires",
+    "Small level",
+    "Drill (for new mounting holes)"
+  ],
+  "milestones": [
+    {
+      "title": "",
+      "steps": [
+        {"title": "This week, turn off power to your HVAC at the breaker before touching anything.", "detail": "Working on live HVAC wiring risks a shock or shorting the control board. Confirm it's dead by trying the old thermostat.", "effortMinutes": 15},
+        {"title": "Remove the old thermostat faceplate to expose the wiring.", "effortMinutes": 15},
+        {"title": "Photograph the existing wiring and label each wire with tape.", "detail": "The photo and labels are your safety net. Note the terminal letter each wire connects to.", "effortMinutes": 20},
+        {"title": "Check whether you have a C-wire, and plan for an adapter if not.", "effortMinutes": 20},
+        {"title": "Disconnect the wires and remove the old base plate.", "effortMinutes": 15},
+        {"title": "Mount the new base plate, leveling it on the wall.", "effortMinutes": 25},
+        {"title": "Connect each labeled wire to the matching terminal.", "effortMinutes": 30},
+        {"title": "Attach the new thermostat to the base plate.", "effortMinutes": 10},
+        {"title": "Restore power at the breaker.", "effortMinutes": 10},
+        {"title": "Follow the app to connect Wi-Fi and set your schedule.", "effortMinutes": 40}
+      ]
+    }
+  ]
+}

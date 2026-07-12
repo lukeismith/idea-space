@@ -1,0 +1,36 @@
+{
+  "id": "fence-repair",
+  "title": "Repair a Fence",
+  "keywords": ["fence", "fence repair", "fix fence", "leaning fence", "fence post", "pickets", "gate", "sagging fence", "rails", "broken fence"],
+  "domainTag": "diy",
+  "complexity": "simple",
+  "materials": [
+    "Replacement pickets and boards",
+    "Fence posts (if replacing)",
+    "Fast-setting concrete mix",
+    "Galvanized screws or nails",
+    "Post level",
+    "Shovel or post-hole digger",
+    "Gravel",
+    "Circular saw or handsaw",
+    "Drill or driver",
+    "Wood preservative or stain"
+  ],
+  "milestones": [
+    {
+      "title": "",
+      "steps": [
+        {"title": "This weekend, walk the fence line and note every loose post, broken picket, and sagging rail in the project.", "detail": "Photograph the damage so you can match board sizes and hardware at the store.", "effortMinutes": 30},
+        {"title": "Buy replacement boards, screws, and concrete to match what you found.", "effortMinutes": 45},
+        {"title": "Remove the damaged pickets and rails.", "effortMinutes": 45},
+        {"title": "For a leaning post, dig out the base and break away the old concrete.", "detail": "This is the heaviest step — old footings are stubborn. Give yourself extra time and a helper.", "effortMinutes": 90},
+        {"title": "Set the post plumb, brace it, and pour fast-setting concrete.", "effortMinutes": 60},
+        {"title": "Let the concrete cure before hanging anything on the post.", "detail": "Fast-set mixes hold in 20-40 minutes but reach full strength over a day. Don't rush the load.", "effortMinutes": 40},
+        {"title": "Attach the new rails to the posts, checking they sit level.", "effortMinutes": 45},
+        {"title": "Screw on the new pickets, using a spacer block for even gaps.", "effortMinutes": 75},
+        {"title": "Realign or re-hinge the gate if it drags or sags.", "effortMinutes": 45},
+        {"title": "Seal or stain the new wood to match and protect it.", "effortMinutes": 45}
+      ]
+    }
+  ]
+}

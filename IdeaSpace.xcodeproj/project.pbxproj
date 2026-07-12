@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		125A619FD5C5960D91AC08E9 /* Products.storekit in Resources */ = {isa = PBXBuildFile; fileRef = 4F3D5EAC2DE5A4C0EBCFA0B7 /* Products.storekit */; };
 		1CEDB2E186298386E71E3628 /* IdeaSpaceWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 71C0A7B022F1599B3F63AED4 /* IdeaSpaceWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		3BF0E70EA41CD57A001BD53E /* IdeaSpaceApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71BC3DA7220A7009DE9836F0 /* IdeaSpaceApp.swift */; };
 		3D5AA466D14C0F4EEEA145DC /* IdeaSpaceUI in Frameworks */ = {isa = PBXBuildFile; productRef = CC1DE76A101147C8A44A14F7 /* IdeaSpaceUI */; };
@@ -14,6 +15,7 @@
 		87648D07B513E463F99A699E /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D35B98195261C8AE53F860BB /* ShareViewController.swift */; };
 		8D4920C6669A75DB6AE9DD27 /* IdeaSpaceCore in Frameworks */ = {isa = PBXBuildFile; productRef = A4FCDAB386E627F5FBEA3AE6 /* IdeaSpaceCore */; };
 		BC2AF8E1AECD7E3DF98EC9E2 /* IdeaSpaceCore in Frameworks */ = {isa = PBXBuildFile; productRef = 7A30060FE37EE2046A45EE82 /* IdeaSpaceCore */; };
+		CA9FAF75ABB4B41805234FA5 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 1F886A61A261D8F29A1F6010 /* Assets.xcassets */; };
 		D8D9639E68A3ED1B9DD3951E /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1936348BD6CCCFEB04D2CF53 /* RootView.swift */; };
 		EA4E4DCF220D2C57EB9DEF25 /* IdeaSpaceWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB2B80C03D210BB62359B48A /* IdeaSpaceWidget.swift */; };
 		F062E2E47F8B22F59C851D43 /* IdeaSpaceCore in Frameworks */ = {isa = PBXBuildFile; productRef = 977D432C0F5ED3F83274E539 /* IdeaSpaceCore */; };
@@ -54,8 +56,11 @@
 /* Begin PBXFileReference section */
 		0F8D831E9C01862B5AFC689F /* IdeaSpaceWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = IdeaSpaceWidget.entitlements; sourceTree = "<group>"; };
 		1936348BD6CCCFEB04D2CF53 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+		1F886A61A261D8F29A1F6010 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		217CD676177FF6BD977084EE /* IdeaSpaceUIKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = IdeaSpaceUIKit; path = IdeaSpaceUIKit; sourceTree = SOURCE_ROOT; };
 		31C86962C7884F5AF686BC99 /* IdeaSpaceShare.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = IdeaSpaceShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		3ECE660D50953DB368729B9B /* IdeaSpace.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = IdeaSpace.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		4F3D5EAC2DE5A4C0EBCFA0B7 /* Products.storekit */ = {isa = PBXFileReference; path = Products.storekit; sourceTree = "<group>"; };
 		71BC3DA7220A7009DE9836F0 /* IdeaSpaceApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IdeaSpaceApp.swift; sourceTree = "<group>"; };
 		71C0A7B022F1599B3F63AED4 /* IdeaSpaceWidget.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = IdeaSpaceWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		7332D64E0B16BE25D266B329 /* IdeaSpace.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = IdeaSpace.entitlements; sourceTree = "<group>"; };
@@ -100,9 +105,11 @@
 		13FD5749D5506DAE6A09D7CD /* App */ = {
 			isa = PBXGroup;
 			children = (
+				1F886A61A261D8F29A1F6010 /* Assets.xcassets */,
 				7332D64E0B16BE25D266B329 /* IdeaSpace.entitlements */,
 				71BC3DA7220A7009DE9836F0 /* IdeaSpaceApp.swift */,
 				E25140706307CE8EF4F6E966 /* Info.plist */,
+				4F3D5EAC2DE5A4C0EBCFA0B7 /* Products.storekit */,
 				1936348BD6CCCFEB04D2CF53 /* RootView.swift */,
 			);
 			path = App;
@@ -143,6 +150,7 @@
 			isa = PBXGroup;
 			children = (
 				E96A22A8AE509A265819CDE0 /* IdeaSpaceKit */,
+				217CD676177FF6BD977084EE /* IdeaSpaceUIKit */,
 			);
 			name = Packages;
 			sourceTree = "<group>";
@@ -165,6 +173,7 @@
 			buildConfigurationList = 737ECDEE836A83AFDCDF3DAE /* Build configuration list for PBXNativeTarget "IdeaSpace" */;
 			buildPhases = (
 				E0D8A7276DBFAE51EFD4B922 /* Sources */,
+				01D86001D5ACDF6E9E5F2B2F /* Resources */,
 				A0E9E107AF6C422A6C09939C /* Frameworks */,
 				07CCD188A11885986BD8D387 /* Embed Foundation Extensions */,
 			);
@@ -243,6 +252,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				42B6B3EEE797B8EB04B9111E /* XCLocalSwiftPackageReference "IdeaSpaceKit" */,
+				CA8217A110899CCDB11B913A /* XCLocalSwiftPackageReference "IdeaSpaceUIKit" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 2D9EA7AC372E5C958BCB5AF5 /* Products */;
@@ -255,6 +265,18 @@
 			);
 		};
 /* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		01D86001D5ACDF6E9E5F2B2F /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CA9FAF75ABB4B41805234FA5 /* Assets.xcassets in Resources */,
+				125A619FD5C5960D91AC08E9 /* Products.storekit in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		1F50B50D2EAFC23EF400E9B9 /* Sources */ = {
@@ -302,6 +324,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = App/IdeaSpace.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				INFOPLIST_FILE = App/Info.plist;
@@ -319,6 +342,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = App/IdeaSpace.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				INFOPLIST_FILE = App/Info.plist;
@@ -572,6 +596,10 @@
 		42B6B3EEE797B8EB04B9111E /* XCLocalSwiftPackageReference "IdeaSpaceKit" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = IdeaSpaceKit;
+		};
+		CA8217A110899CCDB11B913A /* XCLocalSwiftPackageReference "IdeaSpaceUIKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = IdeaSpaceUIKit;
 		};
 /* End XCLocalSwiftPackageReference section */
 

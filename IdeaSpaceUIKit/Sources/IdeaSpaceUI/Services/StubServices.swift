@@ -33,3 +33,14 @@ public final class NoAdProvider: AdProviding {
     public init() {}
     public func banner(for surface: AdSurface) -> AnyView? { nil }
 }
+
+/// No-SDK default for the Basic tier: a self-promo card in the ad slot.
+/// Swapped for a Google Mobile Ads adapter when an AdMob account exists —
+/// non-personalized only, per charter §8.
+@MainActor
+public final class HouseAdProvider: AdProviding {
+    public init() {}
+    public func banner(for surface: AdSurface) -> AnyView? {
+        AnyView(HouseAdBanner())
+    }
+}

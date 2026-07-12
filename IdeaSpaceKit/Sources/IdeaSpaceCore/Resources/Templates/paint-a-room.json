@@ -1,0 +1,39 @@
+{
+  "id": "paint-a-room",
+  "title": "Paint a Room",
+  "keywords": ["paint", "painting", "repaint", "wall", "walls", "color", "colour", "bedroom", "room", "ceiling", "trim", "primer", "roller", "accent wall", "interior paint"],
+  "domainTag": "diy",
+  "complexity": "simple",
+  "materials": [
+    "Interior paint (about 1 gallon per 350 sq ft)",
+    "Primer",
+    "Painter's tape",
+    "Drop cloths",
+    "2-inch angled sash brush",
+    "9-inch roller frame and covers",
+    "Roller tray and liners",
+    "Sandpaper (120 and 220 grit)",
+    "Spackle or lightweight filler",
+    "Putty knife",
+    "Clean rags",
+    "Step stool or ladder"
+  ],
+  "milestones": [
+    {
+      "title": "",
+      "steps": [
+        {"title": "This weekend, clear the room and measure the walls, noting the total square footage in the project.", "detail": "Move furniture to the center and cover it, or take it out. Square footage tells you how much paint to buy — roughly one gallon per 350 sq ft.", "effortMinutes": 45},
+        {"title": "Pick your color and buy paint, primer, and supplies.", "detail": "Grab a sample pot first and paint a test patch — colors shift a lot with the room's light.", "effortMinutes": 60},
+        {"title": "Wash the walls and let them dry fully.", "effortMinutes": 45},
+        {"title": "Fill nail holes and dents with spackle, then sand smooth once dry.", "effortMinutes": 60},
+        {"title": "Tape off trim, outlets, and edges.", "effortMinutes": 60},
+        {"title": "Lay down drop cloths and remove outlet and switch covers.", "effortMinutes": 20},
+        {"title": "Cut in the edges and corners with a brush.", "effortMinutes": 75},
+        {"title": "Roll the first coat onto the walls, working top to bottom.", "effortMinutes": 90},
+        {"title": "Let the first coat dry, then apply a second coat.", "detail": "Most colors need two coats for even coverage. Check the can for the recoat time.", "effortMinutes": 120},
+        {"title": "Peel the tape while the last coat is still slightly wet.", "effortMinutes": 20},
+        {"title": "Reinstall covers, move furniture back, and clean your brushes and rollers.", "effortMinutes": 45}
+      ]
+    }
+  ]
+}

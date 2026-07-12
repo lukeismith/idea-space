@@ -32,15 +32,17 @@ public final class AppEnvironment {
         planGenerators.first(where: \.isAvailable)
     }
 
-    /// Production wiring. Stub services are replaced as waves land.
+    /// Production wiring. On-device Foundation Models first; templates are the
+    /// always-available fallback (design §5.2). Ads default to the house banner
+    /// until an AdMob account exists (design §8.3).
     public static func live() throws -> AppEnvironment {
         let container = try Persistence.modelContainer()
         return AppEnvironment(
             modelContainer: container,
             analytics: ConsoleAnalytics(),
-            entitlements: StubEntitlementService(),
-            planGenerators: [],
-            adProvider: NoAdProvider()
+            entitlements: EntitlementService(),
+            planGenerators: [FoundationModelsPlanGenerator(), TemplatePlanGenerator()],
+            adProvider: HouseAdProvider()
         )
     }
 

@@ -1,0 +1,106 @@
+import Testing
+@testable import IdeaSpaceCore
+
+@Suite("PromptBuilder")
+struct PromptBuilderTests {
+    private func context(tone: Tone = .coach,
+                         appetite: StructureAppetite = .balanced,
+                         domainTag: String? = "diy") -> IdeaContext {
+        IdeaContext(
+            text: "Paint the bedroom wall",
+            domainTag: domainTag,
+            profile: ToneProfile(tone: tone, structureAppetite: appetite)
+        )
+    }
+
+    @Test("Each tone gets a distinct voice marker in the instructions")
+    func toneMarkers() {
+        #expect(PromptBuilder.instructions(for: ToneProfile(tone: .cheerleader))
+            .lowercased().contains("cheerleader"))
+        #expect(PromptBuilder.instructions(for: ToneProfile(tone: .coach))
+            .lowercased().contains("coach"))
+        #expect(PromptBuilder.instructions(for: ToneProfile(tone: .drillSergeant))
+            .lowercased().contains("drill sergeant"))
+        #expect(PromptBuilder.instructions(for: ToneProfile(tone: .justTheFacts))
+            .lowercased().contains("just the facts"))
+
+        // Distinct: a cheerleader prompt should not read like a drill sergeant.
+        let cheer = PromptBuilder.instructions(for: ToneProfile(tone: .cheerleader)).lowercased()
+        #expect(!cheer.contains("drill sergeant"))
+    }
+
+    @Test("DIY domain tag adds measuring, materials, and safety guidance")
+    func diyGuidance() {
+        let prompt = PromptBuilder.planPrompt(for: context(domainTag: "diy"), complexity: .simple).lowercased()
+        #expect(prompt.contains("measur"))
+        #expect(prompt.contains("material"))
+        #expect(prompt.contains("safety"))
+    }
+
+    @Test("Non-DIY prompt omits the DIY-specific safety guidance")
+    func nonDiyOmitsSafety() {
+        let prompt = PromptBuilder.planPrompt(for: context(domainTag: nil), complexity: .simple).lowercased()
+        #expect(!prompt.contains("safety"))
+        // The general materials-list rule still applies to every plan.
+        #expect(prompt.contains("material"))
+    }
+
+    @Test("Effort estimates carry the planning-fallacy padding markers")
+    func paddingMarkers() {
+        let prompt = PromptBuilder.planPrompt(for: context(), complexity: .complex).lowercased()
+        #expect(prompt.contains("pad"))
+        #expect(prompt.contains("generous"))
+        // Guardrail: anchor to past experience, not to more detail.
+        #expect(prompt.contains("past"))
+        #expect(prompt.contains("more detail"))
+    }
+
+    @Test("Next action is framed as an implementation intention")
+    func implementationIntention() {
+        let prompt = PromptBuilder.planPrompt(for: context(), complexity: .simple).lowercased()
+        #expect(prompt.contains("when"))
+        #expect(prompt.contains("where"))
+        #expect(prompt.contains("first"))
+    }
+
+    @Test("Shape switches between flat checklist and milestones by complexity")
+    func shapeByComplexity() {
+        let simple = PromptBuilder.planPrompt(for: context(), complexity: .simple).lowercased()
+        #expect(simple.contains("flat checklist"))
+        #expect(simple.contains("5") && simple.contains("15"))
+
+        let complex = PromptBuilder.planPrompt(for: context(), complexity: .complex).lowercased()
+        #expect(complex.contains("milestone"))
+        #expect(complex.contains("2") && complex.contains("5"))
+    }
+
+    @Test("structureAppetite adjusts step granularity")
+    func granularityByAppetite() {
+        let light = PromptBuilder.planPrompt(for: context(appetite: .light), complexity: .simple).lowercased()
+        let detailed = PromptBuilder.planPrompt(for: context(appetite: .detailed), complexity: .simple).lowercased()
+        #expect(light.contains("lean"))
+        #expect(detailed.contains("fine-grained") || detailed.contains("small"))
+        #expect(light != detailed)
+    }
+
+    @Test("Complexity prompt names both classes and includes the idea text")
+    func complexityPrompt() {
+        let prompt = PromptBuilder.complexityPrompt(for: context()).lowercased()
+        #expect(prompt.contains("simple"))
+        #expect(prompt.contains("complex"))
+        #expect(prompt.contains("paint the bedroom wall"))
+    }
+
+    @Test("Transcript and photo caption are folded into the prompt summary")
+    func summaryIncludesAllSources() {
+        let idea = IdeaContext(
+            text: "Fix the fence",
+            transcript: "the back posts are rotten",
+            photoCaption: "leaning fence panel"
+        )
+        let prompt = PromptBuilder.planPrompt(for: idea, complexity: .simple)
+        #expect(prompt.contains("Fix the fence"))
+        #expect(prompt.contains("rotten"))
+        #expect(prompt.contains("leaning fence panel"))
+    }
+}

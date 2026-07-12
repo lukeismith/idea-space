@@ -1,0 +1,77 @@
+{
+  "identifier" : "DE228D76-2A10-45A9-8D8A-51900DC889BE",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+
+  ],
+  "settings" : {
+
+  },
+  "subscriptionGroups" : [
+    {
+      "id" : "5E90B0AC-71CB-4BED-A86B-519AC5ACBF0C",
+      "localizations" : [
+
+      ],
+      "name" : "Pro",
+      "subscriptions" : [
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "4.99",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "0BCE3C20-949C-471A-9DF6-6813741C2094",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Unlimited AI planning, unlimited projects, and no ads.",
+              "displayName" : "idea-space Pro",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.lukesmith.ideaspace.pro.monthly",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "Pro Monthly",
+          "subscriptionGroupID" : "5E90B0AC-71CB-4BED-A86B-519AC5ACBF0C",
+          "type" : "RecurringSubscription"
+        },
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "29.99",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "9F2C1A64-3B7E-4D50-9C11-7A6E2F0D4B88",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Unlimited AI planning, unlimited projects, and no ads. Best value.",
+              "displayName" : "idea-space Pro",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "com.lukesmith.ideaspace.pro.annual",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "Pro Annual",
+          "subscriptionGroupID" : "5E90B0AC-71CB-4BED-A86B-519AC5ACBF0C",
+          "type" : "RecurringSubscription"
+        }
+      ]
+    }
+  ],
+  "version" : {
+    "major" : 4,
+    "minor" : 0
+  }
+}

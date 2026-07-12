@@ -1,0 +1,50 @@
+{
+  "id": "build-a-workbench",
+  "title": "Build a Workbench",
+  "keywords": ["workbench", "work bench", "build workbench", "garage bench", "workshop", "bench", "worktable", "diy bench", "garage table"],
+  "domainTag": "diy",
+  "complexity": "complex",
+  "materials": [
+    "2x4 lumber for the frame and legs",
+    "3/4-inch plywood or MDF for the top and shelf",
+    "3-inch wood screws",
+    "Wood glue",
+    "Circular saw or miter saw",
+    "Drill or driver",
+    "Speed square",
+    "Tape measure",
+    "Clamps",
+    "Sandpaper",
+    "Level",
+    "Pegboard, vise, or casters (optional)"
+  ],
+  "milestones": [
+    {
+      "title": "Plan and cut",
+      "steps": [
+        {"title": "This weekend, measure your space and settle on the bench height, width, and depth.", "detail": "Bench height should match your work — around 34 to 36 inches suits most people. Measure the space before buying lumber.", "effortMinutes": 40},
+        {"title": "Sketch the frame and make a cut list.", "effortMinutes": 30},
+        {"title": "Buy the lumber and plywood, and have the store rip the sheet goods if you can.", "effortMinutes": 45},
+        {"title": "Cut all the legs, rails, and top pieces to size.", "effortMinutes": 60}
+      ]
+    },
+    {
+      "title": "Build the base",
+      "steps": [
+        {"title": "Assemble the two end leg frames with glue and screws, checking square.", "effortMinutes": 60},
+        {"title": "Connect the ends with the front and back rails.", "effortMinutes": 45},
+        {"title": "Add a lower shelf frame for rigidity and storage.", "effortMinutes": 45},
+        {"title": "Stand the base up and check it's level and doesn't rack.", "detail": "A wobbly base makes a useless bench. Add a diagonal brace if it racks side to side.", "effortMinutes": 30}
+      ]
+    },
+    {
+      "title": "Top and finish",
+      "steps": [
+        {"title": "Attach the plywood top, screwing up from underneath.", "effortMinutes": 45},
+        {"title": "Add a second layer or hardboard skin as a replaceable work surface.", "effortMinutes": 45},
+        {"title": "Sand all the edges and knock down any splinters.", "effortMinutes": 40},
+        {"title": "Mount a vise, pegboard, or casters if you want them.", "effortMinutes": 60}
+      ]
+    }
+  ]
+}

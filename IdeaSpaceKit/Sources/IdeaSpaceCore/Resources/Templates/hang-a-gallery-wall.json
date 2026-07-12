@@ -1,0 +1,33 @@
+{
+  "id": "hang-a-gallery-wall",
+  "title": "Hang a Gallery Wall",
+  "keywords": ["gallery wall", "hang pictures", "picture frames", "art", "frames", "hang art", "wall art", "photos", "hanging", "pictures"],
+  "domainTag": "home",
+  "complexity": "simple",
+  "materials": [
+    "Framed pictures and art",
+    "Kraft paper or newspaper for templates",
+    "Painter's tape",
+    "Hammer and picture hooks (or nails)",
+    "Level",
+    "Tape measure",
+    "Pencil",
+    "Command strips (optional, for renters)"
+  ],
+  "milestones": [
+    {
+      "title": "",
+      "steps": [
+        {"title": "This weekend, lay every frame out on the floor and rearrange them until the composition feels balanced.", "detail": "Aim for even 2-3 inch gaps and a mix of sizes. Photograph the layout you like so you can copy it on the wall.", "effortMinutes": 45},
+        {"title": "Trace each frame onto kraft paper and mark where its hook falls.", "effortMinutes": 40},
+        {"title": "Tape the paper templates to the wall in your arrangement.", "effortMinutes": 30},
+        {"title": "Step back and adjust the spacing until it looks right.", "effortMinutes": 20},
+        {"title": "Mark the hook points through the paper, then remove it.", "effortMinutes": 15},
+        {"title": "Check the marks are level across each row.", "effortMinutes": 15},
+        {"title": "Tap in picture hooks or nails at each mark.", "effortMinutes": 30},
+        {"title": "Hang the frames, working from the center outward.", "effortMinutes": 30},
+        {"title": "Level each frame and nudge the edges into line.", "effortMinutes": 20}
+      ]
+    }
+  ]
+}

@@ -15,8 +15,12 @@ before writing code.
 
 - `IdeaSpaceKit/Sources/IdeaSpaceCore` — models, engines, services, plan
   generation, export. Cross-platform (iOS + macOS) so tests run on macOS.
-- `IdeaSpaceKit/Sources/IdeaSpaceUI` — design system + feature views. iOS-only.
+- `IdeaSpaceUIKit/Sources/IdeaSpaceUI` — design system + feature views.
+  Separate iOS-only package: UIKit imports are fine here and never break the
+  Core test build.
 - `IdeaSpaceKit/Tests/IdeaSpaceCoreTests` — Swift Testing (`import Testing`).
+  Note: Swift Testing declares its own `Attachment` type — qualify ours as
+  `IdeaSpaceCore.Attachment` inside test files.
 - `App/`, `Widget/`, `ShareExt/` — thin targets; NOT yours unless your prompt
   says so.
 
@@ -41,13 +45,16 @@ before writing code.
 
 ## Verify before reporting (required)
 
-Every command needs `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`
-and your own scratch path (parallel agents share the checkout):
+`export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` FIRST, as its
+own command (an inline `VAR=… cmd` prefix does not reach the `$(xcrun …)`
+subshell). Always use your own scratch path — parallel agents share the
+checkout — and if you create any temp working dirs, namespace them with your
+agent name (agents have clobbered each other's temp dirs before).
 
-- Core code + tests:
-  `cd IdeaSpaceKit && DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test --scratch-path .build/agent-<yourname>`
-- iOS compile check (required for IdeaSpaceUI code, good hygiene for Core):
-  `cd IdeaSpaceKit && DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift build --triple arm64-apple-ios26.0-simulator --sdk "$(xcrun --sdk iphonesimulator --show-sdk-path)" --scratch-path .build/agent-<yourname>-ios`
+- Core code + tests (from `IdeaSpaceKit/`):
+  `swift test --scratch-path .build/agent-<yourname>`
+- UI code, iOS compile check (from `IdeaSpaceUIKit/`):
+  `swift build --triple arm64-apple-ios26.0-simulator --sdk "$(xcrun --sdk iphonesimulator --show-sdk-path)" --scratch-path .build/agent-<yourname>-ios`
 
 The full app cannot be built yet (simulator runtime still installing) — do not
 try xcodebuild.

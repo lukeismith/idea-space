@@ -1,0 +1,35 @@
+{
+  "id": "pressure-wash-exterior",
+  "title": "Pressure-Wash and Touch Up the Exterior",
+  "keywords": ["pressure wash", "power wash", "pressure washer", "exterior", "siding", "driveway", "deck", "clean exterior", "touch up", "mold", "mildew", "curb appeal"],
+  "domainTag": "home",
+  "complexity": "simple",
+  "materials": [
+    "Pressure washer (rent or own)",
+    "Assorted nozzle tips",
+    "Exterior cleaning detergent",
+    "Garden hose",
+    "Safety glasses and closed shoes",
+    "Stiff scrub brush",
+    "Touch-up exterior paint or stain",
+    "Painter's tape",
+    "Drop cloths"
+  ],
+  "milestones": [
+    {
+      "title": "",
+      "steps": [
+        {"title": "This weekend, walk the exterior and note the dirtiest areas and any spots that need paint touch-up.", "detail": "Photograph peeling paint, mildew, and stains so you know where to focus and what to buy.", "effortMinutes": 30},
+        {"title": "Buy or rent a pressure washer and pick up detergent and touch-up paint.", "effortMinutes": 60},
+        {"title": "Close windows, move furniture, and cover plants and outlets.", "effortMinutes": 30},
+        {"title": "Attach the right nozzle and test on an inconspicuous spot.", "detail": "Too narrow a tip up close will gouge wood and strip paint. Start wide and far, then move in.", "effortMinutes": 15},
+        {"title": "Apply detergent from the bottom up and let it dwell.", "effortMinutes": 30},
+        {"title": "Rinse from the top down, keeping the wand moving.", "effortMinutes": 90},
+        {"title": "Scrub any stubborn mildew spots by hand.", "effortMinutes": 30},
+        {"title": "Let the surface dry fully before painting.", "detail": "Painting damp siding traps moisture and causes peeling. Give it at least a day in good weather.", "effortMinutes": 60},
+        {"title": "Tape off and touch up bare or peeling paint spots.", "effortMinutes": 60},
+        {"title": "Clean up, drain the washer, and return it if rented.", "effortMinutes": 30}
+      ]
+    }
+  ]
+}
