@@ -351,9 +351,12 @@ private struct AboutSection: View {
 
             // The buddy clause appears with the feature (v2 plan §W5) — the
             // promise must not mention sharing while sharing doesn't exist.
+            // The shared-note clause is load-bearing either way: importing a
+            // shared note fetches its icloud.com link (LinkEnrichmentService),
+            // and the promise must disclose the one automatic network fetch.
             Text(BuddyConfig.isEnabled
-                ? "On-device AI. No trackers. Your ideas never leave your devices unless you export them or share a project with a buddy."
-                : "On-device AI. No trackers. Your ideas never leave your devices unless you export them.")
+                ? "On-device AI. No trackers. Your ideas never leave your devices unless you export them, import a shared note (its link is fetched to pull the note in), or share a project with a buddy."
+                : "On-device AI. No trackers. Your ideas never leave your devices unless you export them or import a shared note (its link is fetched to pull the note in).")
                 .font(Theme.Font.footnote)
                 .foregroundStyle(Theme.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)

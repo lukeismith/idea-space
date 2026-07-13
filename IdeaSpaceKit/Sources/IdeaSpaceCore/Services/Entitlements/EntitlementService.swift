@@ -137,6 +137,20 @@ public final class EntitlementService: EntitlementProviding {
         return max(0, EntitlementLimits.basicAIPlansPerMonth - used)
     }
 
+    // MARK: - Cap policy
+
+    /// THE money-path invariant (design §8.2): only accepting a MODEL-generated
+    /// draft consumes the Basic monthly cap. Assessment, clarifying questions,
+    /// template plans, and manual plans never do. Every ledger write must route
+    /// through this policy — it exists so the invariant is testable and a
+    /// refactor can't silently start burning the cap per attempt.
+    public nonisolated static func planConsumesAICap(origin: PlanOrigin) -> Bool {
+        switch origin {
+        case .foundationModel, .cloud: return true
+        case .template, .manual: return false
+        }
+    }
+
     // MARK: - Debug override
 
     #if DEBUG

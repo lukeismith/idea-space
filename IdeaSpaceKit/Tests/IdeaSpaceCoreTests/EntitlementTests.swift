@@ -303,3 +303,20 @@ struct EntitlementTests {
     }
     #endif
 }
+
+// The money-path invariant, pinned (Wave D M3): only accepting a
+// model-generated draft consumes the Basic monthly cap. If a refactor reroutes
+// ledger writes so assessment/clarify/template/manual paths start burning the
+// cap, this is the test that fails.
+@Suite("AI cap policy")
+struct AICapPolicyTests {
+    @Test("Only model-generated origins consume the cap", arguments: [
+        (PlanOrigin.foundationModel, true),
+        (PlanOrigin.cloud, true),
+        (PlanOrigin.template, false),
+        (PlanOrigin.manual, false),
+    ])
+    func capPolicy(origin: PlanOrigin, consumes: Bool) {
+        #expect(EntitlementService.planConsumesAICap(origin: origin) == consumes)
+    }
+}

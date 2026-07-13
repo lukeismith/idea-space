@@ -333,7 +333,6 @@ struct TemplatePickerSheet: View {
 /// Shown when a Basic user is out of monthly AI plans: offers Pro or the free
 /// template path. Consumes `PaywallView` (never edits it).
 struct AIGateSheet: View {
-    let remaining: Int?
     let onUseTemplate: () -> Void
 
     @Environment(\.dismiss) private var dismiss

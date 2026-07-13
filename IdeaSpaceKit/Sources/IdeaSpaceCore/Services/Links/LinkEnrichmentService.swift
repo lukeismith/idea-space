@@ -7,13 +7,19 @@ import LinkPresentation
 import WebKit
 #endif
 
-/// Best-effort, in-place enrichment of link-only shared ideas (v2 plan §W3) —
-/// the same pattern as voice transcription filling its placeholder after
-/// capture. For any bare-link idea it fetches a title via LinkPresentation;
-/// for iCloud shared-note links it additionally tries a WKWebView
+/// Best-effort, in-place enrichment of shared iCloud-NOTE links (v2 plan §W3)
+/// — the same pattern as voice transcription filling its placeholder after
+/// capture. Fetches a title via LinkPresentation, then tries a WKWebView
 /// render-and-extract, which works for "anyone with the link" shares but
 /// CANNOT work for invite-only collaboration links (auth-gated, no public
 /// API) — those are handled by the remediation card + Send Copy guide.
+///
+/// PRIVACY BOUNDARY (charter: "your ideas never leave your devices"): both
+/// fetches send the idea's URL to a server, so enrichment is restricted to
+/// the one case where the user's intent to import is unambiguous — a shared
+/// icloud.com/notes link. Generic shared URLs are never auto-fetched. The
+/// Settings privacy copy discloses the shared-note exception; widening this
+/// scope is a founder decision, not a refactor.
 ///
 /// Capture-funnel philosophy: failures are silent, the body is never made
 /// worse, and every enriched idea ends with a non-nil title so it never
@@ -39,8 +45,12 @@ public final class LinkEnrichmentService {
     /// are left untouched (nothing to enrich; text already survived capture).
     public func enrich(_ idea: Idea, in context: ModelContext) async {
         let originalBody = idea.bodyPlainText
-        guard IdeaLinkClassifier.isBareLink(body: originalBody),
-              let url = IdeaLinkClassifier.extractURL(fromBody: originalBody) else {
+        // Self-guarding, not sweep-trusting: only share-sourced, shared-note
+        // bare links may trigger a network fetch (see PRIVACY BOUNDARY above).
+        guard idea.source == .share,
+              IdeaLinkClassifier.isBareLink(body: originalBody),
+              let url = IdeaLinkClassifier.extractURL(fromBody: originalBody),
+              IdeaLinkClassifier.isSharedNoteLink(url) else {
             return
         }
 
@@ -120,6 +130,8 @@ public final class LinkEnrichmentService {
             && (status == .inbox || status == .someday)
             && title == nil
             && IdeaLinkClassifier.isBareLink(body: bodyPlainText)
+            && IdeaLinkClassifier.extractURL(fromBody: bodyPlainText)
+                .map(IdeaLinkClassifier.isSharedNoteLink) == true
     }
 
     // MARK: - Link metadata (LinkPresentation)
@@ -150,9 +162,13 @@ public final class LinkEnrichmentService {
     /// any failure — invite-only links never render content, by design.
     private func extractSharedNoteText(from url: URL) async -> String? {
         #if canImport(WebKit)
+        // Non-persistent store: the fetch runs on the user's behalf — no
+        // existing iCloud cookies are sent, none are left behind.
+        let configuration = WKWebViewConfiguration()
+        configuration.websiteDataStore = .nonPersistent()
         let webView = WKWebView(
             frame: CGRect(x: 0, y: 0, width: 1080, height: 1920),
-            configuration: WKWebViewConfiguration()
+            configuration: configuration
         )
         webView.load(URLRequest(url: url))
         defer { webView.stopLoading() }

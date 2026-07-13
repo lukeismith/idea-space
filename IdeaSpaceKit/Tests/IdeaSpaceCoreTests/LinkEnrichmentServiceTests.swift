@@ -13,7 +13,7 @@ struct LinkEnrichmentCandidateTests {
     private let bareNoteLink = "https://www.icloud.com/notes/09fJ3xkc#Deck_project"
     private let bareNormalLink = "https://example.com/article"
 
-    @Test("Untitled shared bare links in inbox or someday are candidates")
+    @Test("Untitled shared bare NOTE links in inbox or someday are candidates")
     func candidates() {
         #expect(LinkEnrichmentService.isEnrichmentCandidate(
             source: .share, status: .inbox, title: nil, bodyPlainText: bareNoteLink
@@ -21,7 +21,13 @@ struct LinkEnrichmentCandidateTests {
         #expect(LinkEnrichmentService.isEnrichmentCandidate(
             source: .share, status: .someday, title: nil, bodyPlainText: bareNoteLink
         ))
-        #expect(LinkEnrichmentService.isEnrichmentCandidate(
+    }
+
+    @Test("Generic shared links are never auto-fetched — the privacy boundary")
+    func genericLinksExcluded() {
+        // Fetching a URL sends idea content off-device; only the unambiguous
+        // import intent of a shared iCloud note justifies that automatically.
+        #expect(!LinkEnrichmentService.isEnrichmentCandidate(
             source: .share, status: .inbox, title: nil, bodyPlainText: bareNormalLink
         ))
     }

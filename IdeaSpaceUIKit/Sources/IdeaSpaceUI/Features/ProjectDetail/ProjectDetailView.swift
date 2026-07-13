@@ -97,7 +97,7 @@ public struct ProjectDetailView: View {
                     presentReview(TemplateEngine.instantiate(template, confidence: score))
                 }
             case .aiGate:
-                AIGateSheet(remaining: environment.entitlements.remainingAIPlans(in: modelContext)) {
+                AIGateSheet {
                     beginTemplateAutoMatch()
                 }
             case .clarify(let session):
@@ -459,7 +459,7 @@ public struct ProjectDetailView: View {
     private func acceptDraft(_ edited: PlanDraft) {
         let draft = DraftValidator.validate(edited)
         try? ProjectFactory.apply(draft, to: project, in: modelContext)
-        if draft.origin != .template {
+        if EntitlementService.planConsumesAICap(origin: draft.origin) {
             environment.entitlements.recordAIPlanGeneration(in: modelContext)
         }
         environment.analytics.track(

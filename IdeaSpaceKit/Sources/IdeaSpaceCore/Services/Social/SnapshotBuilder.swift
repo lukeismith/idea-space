@@ -75,12 +75,15 @@ public enum SnapshotBuilder {
     /// rebuilding an unchanged plan produces the same hash — BuddySession uses
     /// this to skip redundant PUTs.
     public static func contentHash(of snapshot: ShareSnapshot) -> String {
-        var canonical = "v1|\(snapshot.projectID)|\(snapshot.title)"
+        // Titles are length-prefixed so user text containing the delimiters
+        // ("|", "m:", "s:") can never make two different snapshots canonicalize
+        // identically — a collision would skip a PUT and leave the buddy stale.
+        var canonical = "v1|\(snapshot.projectID)|\(snapshot.title.count):\(snapshot.title)"
         for milestone in snapshot.milestones {
-            canonical += "|m:\(milestone.id)|\(milestone.title)"
+            canonical += "|m:\(milestone.id)|\(milestone.title.count):\(milestone.title)"
             for step in milestone.steps {
                 let completed = step.completedAt.map(RelayDate.string(from:)) ?? "-"
-                canonical += "|s:\(step.id)|\(step.title)|\(step.isComplete)|\(completed)"
+                canonical += "|s:\(step.id)|\(step.title.count):\(step.title)|\(step.isComplete)|\(completed)"
             }
         }
         let digest = SHA256.hash(data: Data(canonical.utf8))
