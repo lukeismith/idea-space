@@ -47,11 +47,25 @@ final class ShareViewController: UIViewController {
         var text: String?
         var imageData: Data?
 
+        // Load URL AND text when both arrive — Apple Notes' Collaborate share
+        // sends the note text alongside an icloud.com link, and dropping the
+        // text was the v1 Notes-import bug (v2 plan §W3). A provider carrying
+        // both types is a single item (a URL in two representations), so text
+        // is read only from providers that are not also URLs.
         if let provider = providers.first(where: { $0.hasItemConformingToTypeIdentifier(UTType.url.identifier) }) {
             url = await loadURL(provider)
-        } else if let provider = providers.first(where: { $0.hasItemConformingToTypeIdentifier(UTType.plainText.identifier) }) {
+        }
+        if let provider = providers.first(where: {
+            $0.hasItemConformingToTypeIdentifier(UTType.plainText.identifier)
+                && !$0.hasItemConformingToTypeIdentifier(UTType.url.identifier)
+        }) {
             text = await loadText(provider)
-        } else if let provider = providers.first(where: { $0.hasItemConformingToTypeIdentifier(UTType.image.identifier) }) {
+        }
+        if text == url?.absoluteString {
+            text = nil
+        }
+        if url == nil, text == nil,
+           let provider = providers.first(where: { $0.hasItemConformingToTypeIdentifier(UTType.image.identifier) }) {
             imageData = await loadImageData(provider)
         }
 
@@ -109,7 +123,7 @@ private struct ShareConfirmationView: View {
             Image(systemName: "checkmark.circle.fill")
                 .font(.system(size: 44))
                 .foregroundStyle(.tint)
-            Text("Saved to Inbox")
+            Text("Saved to your Idea Space")
                 .font(.headline)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -37,13 +37,13 @@ public enum MarkdownExporter {
 
     // MARK: Ideas
 
-    /// Inbox / Someday / Archived ideas grouped and rendered with source, date,
-    /// text, and transcript. Promoted ideas are omitted (they live as projects).
+    /// Ideas / Someday / Archived groups rendered with source, date, text, and
+    /// transcript. Promoted ideas are omitted (they live as projects).
     public static func markdown(forIdeas ideas: [Idea]) -> String {
         var segments: [String] = ["# Ideas"]
 
         let groups: [(heading: String, status: IdeaStatus)] = [
-            ("Inbox", .inbox), ("Someday", .someday), ("Archived", .archived),
+            ("Ideas", .inbox), ("Someday", .someday), ("Archived", .archived),
         ]
         for group in groups {
             let members = ideas

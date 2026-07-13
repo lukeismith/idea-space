@@ -1,9 +1,10 @@
 import SwiftUI
 
-/// Guided Apple Notes import (charter §4, design §4). There is NO public Notes
-/// API — the share extension is the whole mechanism, so this screen only teaches
-/// the share-sheet gesture. No screenshots, no fake API promises: SF Symbols and
-/// plain steps.
+/// Guided Apple Notes import (charter §4, v2 plan §W3). There is NO public
+/// Notes API — the share sheet is the whole mechanism, and the one trap in it
+/// is Notes' "Collaborate" mode, which shares a private link instead of the
+/// note. This screen teaches the reliable path: switch the share to
+/// **Send Copy**, which hands over the note's actual text.
 struct NotesImportGuideView: View {
     private struct Step: Identifiable {
         var id: Int { number }
@@ -17,20 +18,26 @@ struct NotesImportGuideView: View {
         Step(
             number: 1,
             icon: "note.text",
-            title: "Open a note in Apple Notes",
-            detail: "Find the note you want to bring over. You can select just part of its text too — even across several notes at once."
+            title: "Open the note in Apple Notes",
+            detail: "Find the note you want to bring over. You can also select just part of its text and share the selection."
         ),
         Step(
             number: 2,
             icon: "square.and.arrow.up",
-            title: "Tap Share, then choose idea-space",
-            detail: "Use the Share button and pick idea-space from the share sheet. Text, links, and images all come across."
+            title: "Tap the Share button",
+            detail: "The share sheet opens with the note ready to send."
         ),
         Step(
             number: 3,
+            icon: "doc.on.doc",
+            title: "If it says \u{201C}Collaborate\u{201D}, switch to \u{201C}Send Copy\u{201D}",
+            detail: "Tap the dropdown under the note's name at the top of the share sheet and choose Send Copy. Collaborate sends a private link instead of the note itself."
+        ),
+        Step(
+            number: 4,
             icon: "tray.and.arrow.down",
-            title: "It lands in your Inbox",
-            detail: "Your note arrives as a new idea, ready to triage and promote into a project whenever you like."
+            title: "Choose idea-space",
+            detail: "Your note arrives in your Idea Space as a new idea — text, links, and images all come across — ready to triage and promote into a project."
         ),
     ]
 
@@ -45,6 +52,7 @@ struct NotesImportGuideView: View {
                     }
                 }
 
+                whyNote
                 footerTip
             }
             .padding(Theme.Spacing.l)
@@ -63,7 +71,7 @@ struct NotesImportGuideView: View {
             Text("Bring your notes across")
                 .font(Theme.Font.title)
                 .foregroundStyle(Theme.primaryText)
-            Text("Apple doesn't offer a way for apps to read your notes directly, so idea-space uses the share sheet instead. It takes three taps.")
+            Text("Apple doesn't offer a way for apps to read your notes directly, so idea-space uses the share sheet instead. One thing to watch for: use Send Copy, not Collaborate.")
                 .font(Theme.Font.callout)
                 .foregroundStyle(Theme.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
@@ -109,6 +117,27 @@ struct NotesImportGuideView: View {
         )
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Step \(step.number): \(step.title). \(step.detail)")
+    }
+
+    private var whyNote: some View {
+        Label {
+            VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
+                Text("Why Send Copy?")
+                    .font(Theme.Font.headline)
+                    .foregroundStyle(Theme.primaryText)
+                Text("Invite-only shared-note links are private to your iCloud account — no app can read what's behind them, including this one. Send Copy shares the note's actual text.")
+                    .font(Theme.Font.footnote)
+                    .foregroundStyle(Theme.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        } icon: {
+            Image(systemName: "lock")
+                .foregroundStyle(Theme.accent)
+        }
+        .padding(Theme.Spacing.m)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.fill, in: RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+        .accessibilityElement(children: .combine)
     }
 
     private var footerTip: some View {

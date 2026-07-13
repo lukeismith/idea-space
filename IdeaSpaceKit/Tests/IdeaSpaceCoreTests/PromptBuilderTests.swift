@@ -91,6 +91,44 @@ struct PromptBuilderTests {
         #expect(prompt.contains("paint the bedroom wall"))
     }
 
+    @Test("Clarifications are woven into the plan prompt as Q/A pairs")
+    func clarificationsWoven() {
+        let idea = IdeaContext(
+            text: "Paint the bedroom wall",
+            clarifications: [
+                Clarification(question: "How big is the wall?", answer: "about 10x12 ft"),
+                Clarification(question: "What color?", answer: "dark green"),
+            ]
+        )
+        let prompt = PromptBuilder.planPrompt(for: idea, complexity: .simple)
+        #expect(prompt.contains("The user clarified:"))
+        #expect(prompt.contains("Q: How big is the wall?"))
+        #expect(prompt.contains("A: about 10x12 ft"))
+        #expect(prompt.contains("Q: What color?"))
+        #expect(prompt.contains("A: dark green"))
+    }
+
+    @Test("Plan prompt omits the clarified block when there are no clarifications")
+    func noClarificationsNoBlock() {
+        let prompt = PromptBuilder.planPrompt(for: context(), complexity: .simple)
+        #expect(!prompt.contains("The user clarified:"))
+    }
+
+    @Test("Assessment prompt judges sufficiency only and biases toward sufficient")
+    func assessmentPrompt() {
+        let prompt = PromptBuilder.assessmentPrompt(for: context())
+        let lowered = prompt.lowercased()
+        #expect(prompt.contains("Paint the bedroom wall"))
+        #expect(lowered.contains("sufficient"))
+        #expect(lowered.contains("do not write the plan"))
+        #expect(lowered.contains("when in doubt"))
+        #expect(lowered.contains("3"))
+        // Questions must chase concrete facts, never generic follow-ups.
+        #expect(lowered.contains("dimension"))
+        #expect(lowered.contains("budget"))
+        #expect(lowered.contains("tell me more"))
+    }
+
     @Test("Transcript and photo caption are folded into the prompt summary")
     func summaryIncludesAllSources() {
         let idea = IdeaContext(

@@ -43,6 +43,22 @@ struct FMGeneratedPlan {
     var materials: [String]
 }
 
+@Generable
+struct FMClarifyingQuestion {
+    @Guide(description: "One short question asking for a specific missing fact — a dimension, budget, deadline, quantity, or the current state of the thing. Never a vague prompt like 'tell me more' or 'any other details?'.")
+    var prompt: String
+    @Guide(description: "Optional example answer shown as placeholder text, e.g. '10x12 ft' or 'about $200'. Omit when no example helps.")
+    var placeholder: String?
+}
+
+@Generable
+struct FMAssessment {
+    @Guide(description: "True when the idea already contains enough concrete facts to draft a plan someone could execute. When unsure, choose true.")
+    var isSufficient: Bool
+    @Guide(description: "Empty when sufficient. Otherwise the fewest questions (at most three) whose answers would most improve the plan.", .count(0...3))
+    var questions: [FMClarifyingQuestion]
+}
+
 /// On-device planner (charter §5 phase B/C). Guided generation guarantees a
 /// schema-valid draft; output still passes through `DraftValidator` so the
 /// shape invariants hold even if the model returns an off-spec structure.
@@ -62,6 +78,28 @@ public final class FoundationModelsPlanGenerator: PlanGenerating, Sendable {
     public func prewarm() {
         let session = LanguageModelSession(instructions: warmupInstructions)
         session.prewarm()
+    }
+
+    /// Never throws in practice: any model problem degrades to "sufficient" so
+    /// assessment can never block the draft path (v2 plan §W2).
+    public func assessContext(for idea: IdeaContext) async throws -> PlanAssessment {
+        let sufficient = PlanAssessment(isSufficient: true, questions: [])
+        guard isAvailable else { return sufficient }
+        let session = LanguageModelSession(instructions: PromptBuilder.instructions(for: idea.profile))
+        do {
+            let response = try await session.respond(
+                to: PromptBuilder.assessmentPrompt(for: idea),
+                generating: FMAssessment.self
+            )
+            let assessment = response.content
+            let questions = assessment.questions.map { question in
+                ClarifyingQuestion(prompt: question.prompt, placeholder: question.placeholder)
+            }
+            if assessment.isSufficient || questions.isEmpty { return sufficient }
+            return PlanAssessment(isSufficient: false, questions: questions)
+        } catch {
+            return sufficient
+        }
     }
 
     public func estimateComplexity(for idea: IdeaContext) async throws -> Complexity {
@@ -125,6 +163,10 @@ public final class FoundationModelsPlanGenerator: PlanGenerating, Sendable {
     public init() {}
     public var isAvailable: Bool { false }
     public func prewarm() {}
+
+    public func assessContext(for idea: IdeaContext) async throws -> PlanAssessment {
+        PlanAssessment(isSufficient: true, questions: [])
+    }
 
     public func estimateComplexity(for idea: IdeaContext) async throws -> Complexity {
         throw PlanGenerationError.modelUnavailable

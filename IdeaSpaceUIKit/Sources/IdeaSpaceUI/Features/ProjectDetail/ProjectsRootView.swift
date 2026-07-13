@@ -63,7 +63,7 @@ public struct ProjectsRootView: View {
             EmptyState(
                 icon: "hammer",
                 title: "No active projects",
-                message: "Promote an idea from your Inbox, or start one here.",
+                message: "Promote an idea from your Idea Space, or start one here.",
                 actionTitle: "New project",
                 action: { showNewProject = true }
             )

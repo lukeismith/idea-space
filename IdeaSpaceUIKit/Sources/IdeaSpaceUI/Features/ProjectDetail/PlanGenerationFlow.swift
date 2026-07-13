@@ -1,49 +1,126 @@
 import SwiftUI
 import IdeaSpaceCore
 
-// MARK: - Empty-plan prompt
+// MARK: - Clarifying questions (phase 1)
 
-/// The calm-but-prominent card shown when a project has no plan yet: a primary
-/// "Plan this project" action and a "Choose a template" escape hatch that never
-/// touches the AI cap.
-struct GeneratePlanCard: View {
-    let isGenerating: Bool
-    let onGenerate: () -> Void
-    let onChooseTemplate: () -> Void
+/// The calm Q&A between assessment and generation (v2 plan §W2): at most three
+/// short optional questions. Continue sends whatever was answered, "Just draft
+/// it" sends nothing, Cancel abandons the flow entirely — no generation, and
+/// never any cap use (only accepting a draft consumes the cap).
+struct ClarifyingQuestionsSheet: View {
+    let questions: [ClarifyingQuestion]
+    let onContinue: ([Clarification]) -> Void
+    let onSkip: () -> Void
+    let onCancel: () -> Void
+
+    @State private var answers: [String]
+
+    init(
+        questions: [ClarifyingQuestion],
+        onContinue: @escaping ([Clarification]) -> Void,
+        onSkip: @escaping () -> Void,
+        onCancel: @escaping () -> Void
+    ) {
+        self.questions = questions
+        self.onContinue = onContinue
+        self.onSkip = onSkip
+        self.onCancel = onCancel
+        _answers = State(initialValue: Array(repeating: "", count: questions.count))
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.m) {
-            HStack(spacing: Theme.Spacing.s) {
-                Image(systemName: "wand.and.stars")
-                    .font(.system(size: 22, weight: .semibold))
-                    .foregroundStyle(Theme.accent)
-                Text("This project has no plan yet.")
-                    .font(Theme.Font.callout)
-                    .foregroundStyle(Theme.secondaryText)
-            }
+        NavigationStack {
+            Form {
+                Section {
+                    Text("A few details would make this draft better. Answer what you like, or skip straight to drafting.")
+                        .font(Theme.Font.callout)
+                        .foregroundStyle(Theme.secondaryText)
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets())
+                }
 
-            Button(action: onGenerate) {
-                Label("Plan this project", systemImage: "sparkles")
-                    .font(Theme.Font.headline)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, Theme.Spacing.s)
+                ForEach(Array(questions.enumerated()), id: \.element.id) { index, question in
+                    Section {
+                        TextField(question.placeholder ?? "Optional", text: $answers[index], axis: .vertical)
+                            .accessibilityIdentifier("plan.clarifyAnswer.\(index)")
+                    } header: {
+                        Text(question.prompt)
+                            .font(Theme.Font.subheadline)
+                            .foregroundStyle(Theme.primaryText)
+                            .textCase(nil)
+                    }
+                }
             }
-            .buttonStyle(.borderedProminent)
-            .tint(Theme.accent)
-            .disabled(isGenerating)
+            .scrollContentBackground(.hidden)
+            .background(Theme.background)
+            .navigationTitle("Quick questions")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel", action: onCancel)
+                }
+            }
+            .safeAreaInset(edge: .bottom) {
+                VStack(spacing: Theme.Spacing.s) {
+                    Button {
+                        onContinue(answeredPairs)
+                    } label: {
+                        Text("Continue")
+                            .font(Theme.Font.headline)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, Theme.Spacing.s)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(Theme.accent)
+                    .accessibilityIdentifier("plan.clarifyContinue")
 
-            Button(action: onChooseTemplate) {
-                Label("Choose a template", systemImage: "square.grid.2x2")
-                    .font(Theme.Font.subheadline)
-                    .frame(maxWidth: .infinity)
+                    Button(action: onSkip) {
+                        Text("Just draft it")
+                            .font(Theme.Font.subheadline)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, Theme.Spacing.xs)
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(Theme.accent)
+                    .accessibilityIdentifier("plan.clarifySkip")
+                }
+                .padding(Theme.Spacing.m)
+                .background(.thinMaterial)
             }
-            .buttonStyle(.bordered)
-            .tint(Theme.accent)
-            .disabled(isGenerating)
         }
-        .padding(Theme.Spacing.m)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.accentSoft, in: RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+    }
+
+    /// Empty answers are dropped; every question is skippable.
+    private var answeredPairs: [Clarification] {
+        zip(questions, answers).compactMap { question, answer in
+            let trimmed = answer.trimmingCharacters(in: .whitespacesAndNewlines)
+            return trimmed.isEmpty ? nil : Clarification(question: question.prompt, answer: trimmed)
+        }
+    }
+}
+
+// MARK: - Assessing indicator
+
+/// Brief, non-blocking progress while the phase-1 assessment runs — it is fast
+/// and degrades to "sufficient" rather than throwing, so it gets a whisper of
+/// progress instead of the modal generating overlay.
+struct AssessingIndicator: View {
+    var body: some View {
+        HStack(spacing: Theme.Spacing.s) {
+            ProgressView()
+                .controlSize(.small)
+                .tint(Theme.accent)
+            Text("Checking your idea\u{2026}")
+                .font(Theme.Font.subheadline)
+                .foregroundStyle(Theme.secondaryText)
+        }
+        .padding(.horizontal, Theme.Spacing.m)
+        .padding(.vertical, Theme.Spacing.s)
+        .background(Theme.surface, in: Capsule())
+        .themeShadow(Theme.Shadows.card)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+        .padding(.bottom, Theme.Spacing.l)
+        .allowsHitTesting(false)
     }
 }
 
@@ -314,9 +391,22 @@ struct AIGateSheet: View {
 }
 
 #if DEBUG
-#Preview("Generate card") {
-    GeneratePlanCard(isGenerating: false, onGenerate: {}, onChooseTemplate: {})
-        .padding(Theme.Spacing.l)
+#Preview("Clarifying questions") {
+    ClarifyingQuestionsSheet(
+        questions: [
+            ClarifyingQuestion(prompt: "What exactly needs fixing?", placeholder: "The squeaky door, the shelf\u{2026}"),
+            ClarifyingQuestion(prompt: "What tools or materials do you already have?", placeholder: "Drill, screws, spare wood\u{2026}"),
+            ClarifyingQuestion(prompt: "How much time can you give it this week?", placeholder: "An hour on Saturday\u{2026}"),
+        ],
+        onContinue: { _ in },
+        onSkip: {},
+        onCancel: {}
+    )
+}
+
+#Preview("Assessing indicator") {
+    AssessingIndicator()
+        .background(Theme.background)
 }
 
 #Preview("Draft review") {

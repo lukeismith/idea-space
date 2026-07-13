@@ -8,6 +8,8 @@ public enum CaptureInput: Sendable {
     case voice(recordingURL: URL)
     case photo(imageData: Data, caption: String?)
     case sharedText(String)
-    case sharedURL(URL)
+    /// A shared link, optionally with accompanying text (Notes' Collaborate
+    /// share hands over both — the text is the note content and must survive).
+    case sharedURL(URL, text: String?)
     case sharedImage(imageData: Data)
 }

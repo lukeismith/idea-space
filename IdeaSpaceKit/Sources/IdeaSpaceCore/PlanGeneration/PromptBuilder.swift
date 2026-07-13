@@ -28,11 +28,34 @@ public enum PromptBuilder {
         """
     }
 
+    /// Phase-1 assessment prompt (v2 plan §W2). Judges ONLY whether the context
+    /// suffices — it must never start planning, and doubt resolves to sufficient
+    /// because the user can always just draft.
+    public static func assessmentPrompt(for idea: IdeaContext) -> String {
+        """
+        Judge ONLY whether the project description below contains enough concrete facts to write a well-thought-out, executable plan. Do not write the plan.
+        - If it is enough, mark it sufficient with no questions.
+        - When in doubt, mark it sufficient — the user can always just draft.
+        - Only when a plan would have to guess at essentials, ask up to 3 short questions, each requesting one specific missing fact (a dimension, budget, deadline, quantity, or the current state of the thing). Never ask a generic question like "tell me more".
+        Project:
+        \(summary(of: idea))
+        """
+    }
+
     /// The plan-generation prompt, shaped to the already-estimated complexity.
     public static func planPrompt(for idea: IdeaContext, complexity: Complexity) -> String {
         var lines: [String] = []
         lines.append("Create an actionable plan for this project:")
         lines.append(summary(of: idea))
+        if !idea.clarifications.isEmpty {
+            lines.append("")
+            lines.append("The user clarified:")
+            for clarification in idea.clarifications {
+                lines.append("Q: \(clarification.question)")
+                lines.append("A: \(clarification.answer)")
+            }
+            lines.append("Use these answers as facts when planning.")
+        }
         lines.append("")
         lines.append(shape(for: complexity))
         lines.append(granularity(for: idea.profile.structureAppetite))

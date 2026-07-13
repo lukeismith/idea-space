@@ -132,7 +132,7 @@ struct MarkdownExporterTests {
         let expected = [
             "# Ideas",
             "",
-            "## Inbox",
+            "## Ideas",
             "",
             "### Buy a drill",
             "",

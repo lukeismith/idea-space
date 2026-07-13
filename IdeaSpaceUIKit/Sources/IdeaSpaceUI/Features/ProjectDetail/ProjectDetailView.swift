@@ -22,11 +22,19 @@ public struct ProjectDetailView: View {
     @State private var editingNode: PlanNode?
     @State private var showEditPlan = false
 
+    // Manual plan composer
+    @State private var isQuickAdding = false
+
+    // Buddy sharing (renders only when the relay flag is on)
+    @State private var showBuddyShare = false
+
     // Plan generation flow
     @State private var planSheet: PlanSheet?
+    @State private var isAssessing = false
     @State private var isGenerating = false
     @State private var generationError: String?
     @State private var generationTask: Task<Void, Never>?
+    @State private var lastClarifications: [Clarification] = []
     @State private var showReplanConfirm = false
 
     public init(project: Project) {
@@ -49,6 +57,7 @@ public struct ProjectDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { toolbarContent }
         .overlay { if isGenerating { GeneratingOverlay(onCancel: cancelGeneration) } }
+        .overlay { if isAssessing { AssessingIndicator() } }
         .overlay { CelebrationView(trigger: celebrationTrigger).allowsHitTesting(false) }
         .confirmationDialog("Mark project done?", isPresented: $showProjectDoneDialog, titleVisibility: .visible) {
             Button("Mark done") { completeProject() }
@@ -57,7 +66,9 @@ public struct ProjectDetailView: View {
             Text("Every step is checked off. Nice work.")
         }
         .confirmationDialog("Replace the current plan?", isPresented: $showReplanConfirm, titleVisibility: .visible) {
-            Button("Replace plan", role: .destructive) { beginPlanGeneration() }
+            Button("Replace plan", role: .destructive) {
+                if canDraftWithAI { beginAIDraft() } else { beginTemplateAutoMatch() }
+            }
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("This clears the current steps and sketches a new plan. Materials you've added stay.")
@@ -66,7 +77,7 @@ public struct ProjectDetailView: View {
             "Couldn't sketch a plan",
             isPresented: Binding(get: { generationError != nil }, set: { if !$0 { generationError = nil } })
         ) {
-            Button("Try again") { beginPlanGeneration() }
+            Button("Try again") { retryGeneration() }
             Button("Use a template") { beginTemplateAutoMatch() }
             Button("Cancel", role: .cancel) {}
         } message: {
@@ -89,13 +100,29 @@ public struct ProjectDetailView: View {
                 AIGateSheet(remaining: environment.entitlements.remainingAIPlans(in: modelContext)) {
                     beginTemplateAutoMatch()
                 }
+            case .clarify(let session):
+                ClarifyingQuestionsSheet(
+                    questions: session.questions,
+                    onContinue: { clarifications in
+                        environment.analytics.track(.planClarified(answeredCount: clarifications.count))
+                        generateAIPlan(clarifications: clarifications)
+                    },
+                    onSkip: {
+                        environment.analytics.track(.planClarified(answeredCount: 0))
+                        generateAIPlan(clarifications: [])
+                    },
+                    onCancel: { planSheet = nil }
+                )
             }
         }
         .sheet(item: $editingNode) { node in
             PlanNodeEditorSheet(node: node, project: project) { save() }
         }
-        .sheet(isPresented: $showEditPlan) {
+        .sheet(isPresented: $showEditPlan, onDismiss: syncBuddySnapshots) {
             PlanEditorView(project: project)
+        }
+        .sheet(isPresented: $showBuddyShare) {
+            ShareProjectSheet(project: project)
         }
         .onDisappear {
             generationTask?.cancel()
@@ -174,20 +201,29 @@ public struct ProjectDetailView: View {
 
     // MARK: - Plan section
 
+    /// Human-first (v2 plan §W2): the manual composer is the primary empty-plan
+    /// surface, and it lingers inline after the first add so return-key entry
+    /// can keep flowing; once the session ends, the tree alone takes over.
     @ViewBuilder private var planSection: some View {
         SectionCard(title: "Plan", systemImage: "checklist") {
-            if project.topLevelNodes.isEmpty {
-                GeneratePlanCard(
-                    isGenerating: isGenerating,
-                    onGenerate: beginPlanGeneration,
-                    onChooseTemplate: { planSheet = .templatePicker }
-                )
-            } else {
+            let planIsEmpty = project.topLevelNodes.isEmpty
+            if !planIsEmpty {
                 PlanTreeView(
                     nodes: project.topLevelNodes,
                     highlightedNodeID: NextActionEngine.nextAction(for: project)?.id,
                     onToggle: toggle,
                     onTapNode: { editingNode = $0 }
+                )
+            }
+            if planIsEmpty || isQuickAdding {
+                ManualPlanComposer(
+                    hasPlan: !planIsEmpty,
+                    showsAIDraft: canDraftWithAI,
+                    onAddStep: addManualStep,
+                    onAddMilestone: addManualMilestone,
+                    onUseTemplate: { planSheet = .templatePicker },
+                    onDraftWithAI: beginAIDraft,
+                    onSessionEnd: { isQuickAdding = false }
                 )
             }
         }
@@ -198,6 +234,13 @@ public struct ProjectDetailView: View {
     @ToolbarContentBuilder private var toolbarContent: some ToolbarContent {
         ToolbarItem(placement: .primaryAction) {
             Menu {
+                if BuddyConfig.isEnabled, project.status == .active {
+                    Button {
+                        showBuddyShare = true
+                    } label: {
+                        Label("Share with a buddy", systemImage: "person.badge.plus")
+                    }
+                }
                 if !project.topLevelNodes.isEmpty {
                     Button {
                         showEditPlan = true
@@ -207,13 +250,18 @@ public struct ProjectDetailView: View {
                     Button(role: .destructive) {
                         showReplanConfirm = true
                     } label: {
-                        Label("Re-plan\u{2026}", systemImage: "arrow.triangle.2.circlepath")
+                        // Honest labeling: when AI assist is off or unavailable,
+                        // re-planning routes to templates, so say so.
+                        Label(
+                            canDraftWithAI ? "Re-plan\u{2026}" : "Re-plan from template",
+                            systemImage: "arrow.triangle.2.circlepath"
+                        )
                     }
                 }
             } label: {
                 Label("More", systemImage: "ellipsis.circle")
             }
-            .disabled(project.topLevelNodes.isEmpty)
+            .disabled(project.topLevelNodes.isEmpty && !BuddyConfig.isEnabled)
         }
     }
 
@@ -244,27 +292,125 @@ public struct ProjectDetailView: View {
         requestReview()
     }
 
-    // MARK: - Plan generation flow
+    // MARK: - Manual plan composer
 
-    private func beginPlanGeneration() {
+    /// Quick-added steps join the last milestone when one exists — a top-level
+    /// task appended after a milestone would sort ABOVE it in tree order, which
+    /// reads as the new step jumping away from where the user is working.
+    private func addManualStep(_ title: String) {
+        let wasEmpty = project.topLevelNodes.isEmpty
+        let node = PlanNode(title: title, kind: .task, orderIndex: 0)
+        if let milestone = project.topLevelNodes.last(where: { $0.kind == .milestone }) {
+            node.orderIndex = nextOrderIndex(milestone.orderedChildren)
+            node.parent = milestone
+        } else {
+            node.orderIndex = nextOrderIndex(project.topLevelNodes)
+        }
+        node.project = project
+        modelContext.insert(node)
+        save()
+        recordManualComposerAdd(planWasEmpty: wasEmpty)
+    }
+
+    private func addManualMilestone(_ title: String) {
+        let wasEmpty = project.topLevelNodes.isEmpty
+        let node = PlanNode(title: title, kind: .milestone, orderIndex: nextOrderIndex(project.topLevelNodes))
+        node.project = project
+        modelContext.insert(node)
+        save()
+        recordManualComposerAdd(planWasEmpty: wasEmpty)
+    }
+
+    /// Fires `planGenerated(origin: .manual)` exactly once per empty→has-steps
+    /// transition; later adds in the same session find a non-empty plan.
+    private func recordManualComposerAdd(planWasEmpty: Bool) {
+        isQuickAdding = true
+        guard planWasEmpty else { return }
+        environment.analytics.track(
+            .planGenerated(origin: .manual, complexity: .simple, accepted: true)
+        )
+    }
+
+    // MARK: - Plan generation flow (two-phase, v2 plan §W2)
+
+    /// The first available non-template generator — the only kind "Draft with
+    /// AI" may use. `preferredPlanGenerator` would silently fall through to
+    /// templates, which must stay a separate, honestly-labeled path.
+    private var aiGenerator: (any PlanGenerating)? {
+        environment.planGenerators.first { $0.isAvailable && $0.origin != .template }
+    }
+
+    private var canDraftWithAI: Bool {
+        AIAssistPreference.isEnabled && aiGenerator != nil
+    }
+
+    /// Cap gate first, then assessment. Assessment never consumes the cap —
+    /// only accepting a generated draft does (`acceptDraft`).
+    private func beginAIDraft() {
         generationError = nil
-        guard let generator = environment.preferredPlanGenerator else {
+        guard let generator = aiGenerator else {
             beginTemplateAutoMatch()
             return
         }
-        if generator.origin != .template,
-           !environment.entitlements.canGenerateAIPlan(in: modelContext) {
+        guard environment.entitlements.canGenerateAIPlan(in: modelContext) else {
             planSheet = .aiGate
             return
         }
-        runGeneration(with: generator)
+        assess(with: generator)
     }
 
-    private func runGeneration(with generator: any PlanGenerating) {
+    private func assess(with generator: any PlanGenerating) {
+        generationTask?.cancel()
+        planSheet = nil
+        isAssessing = true
+        let context = ideaContext()
+        generationTask = Task {
+            // The FM assessor degrades to "sufficient" instead of throwing;
+            // treat any error the same so assessment can never block drafting.
+            let assessment = (try? await generator.assessContext(for: context))
+                ?? PlanAssessment(isSufficient: true, questions: [])
+            isAssessing = false
+            if Task.isCancelled { return }
+            environment.analytics.track(
+                .planAssessed(sufficient: assessment.isSufficient, questionCount: assessment.questions.count)
+            )
+            if assessment.isSufficient || assessment.questions.isEmpty {
+                generateAIPlan(clarifications: [])
+            } else {
+                planSheet = .clarify(ClarifySession(questions: assessment.questions))
+            }
+        }
+    }
+
+    private func generateAIPlan(clarifications: [Clarification]) {
+        lastClarifications = clarifications
+        guard let generator = aiGenerator else {
+            beginTemplateAutoMatch()
+            return
+        }
+        runGeneration(with: generator, clarifications: clarifications)
+    }
+
+    /// "Try again" re-checks the cap (matching the pre-v2 path) but does not
+    /// re-run assessment: the answers the user already gave are kept.
+    private func retryGeneration() {
+        generationError = nil
+        guard let generator = aiGenerator else {
+            beginTemplateAutoMatch()
+            return
+        }
+        guard environment.entitlements.canGenerateAIPlan(in: modelContext) else {
+            planSheet = .aiGate
+            return
+        }
+        runGeneration(with: generator, clarifications: lastClarifications)
+    }
+
+    private func runGeneration(with generator: any PlanGenerating, clarifications: [Clarification] = []) {
         generationTask?.cancel()
         planSheet = nil
         isGenerating = true
-        let context = ideaContext()
+        let context = ideaContext(clarifications: clarifications)
         generationTask = Task {
             do {
                 let complexity = try await generator.estimateComplexity(for: context)
@@ -326,7 +472,7 @@ public struct ProjectDetailView: View {
         isGenerating = false
     }
 
-    private func ideaContext() -> IdeaContext {
+    private func ideaContext(clarifications: [Clarification] = []) -> IdeaContext {
         let text = [project.title, project.notesPlainText]
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty }
@@ -335,7 +481,12 @@ public struct ProjectDetailView: View {
         let tone = profile.map {
             ToneProfile(tone: $0.tone, structureAppetite: $0.structureAppetite, projectKinds: $0.projectKinds)
         } ?? ToneProfile()
-        return IdeaContext(text: text, domainTag: project.domainTag, profile: tone)
+        return IdeaContext(
+            text: text,
+            domainTag: project.domainTag,
+            profile: tone,
+            clarifications: clarifications
+        )
     }
 
     private func friendlyMessage(_ error: Error) -> String {
@@ -377,24 +528,50 @@ public struct ProjectDetailView: View {
 
     private func save() {
         try? modelContext.save()
+        syncBuddySnapshots()
+    }
+
+    /// Owner-side snapshot push on plan changes (v2 plan §W5) — without this,
+    /// a completed milestone would only reach the buddy on the next app
+    /// foreground. Cheap when nothing changed (content-hash guard) and a no-op
+    /// when the flag is off or the user is signed out.
+    private func syncBuddySnapshots() {
+        guard BuddyConfig.isEnabled, BuddySession.shared.isSignedIn else { return }
+        let context = modelContext
+        Task { await BuddySession.shared.syncSnapshots(context: context) }
     }
 }
 
-/// The plan flow's three modal states, driven through one `.sheet(item:)` so
-/// they can hand off to each other (gate → template picker → review) without
-/// two sheets fighting for the same presentation.
+/// The plan flow's modal states, driven through one `.sheet(item:)` so they can
+/// hand off to each other (gate → template picker → review, clarify → review)
+/// without two sheets fighting for the same presentation.
 enum PlanSheet: Identifiable {
     case review(IdentifiableDraft)
     case templatePicker
     case aiGate
+    case clarify(ClarifySession)
 
     var id: String {
         switch self {
         case .review(let draft): "review-\(draft.id)"
         case .templatePicker: "template-picker"
         case .aiGate: "ai-gate"
+        case .clarify(let session): "clarify-\(session.id)"
         }
     }
+}
+
+/// The clarify sheet's payload: phase-1 questions boxed with identity for
+/// `.sheet(item:)`.
+struct ClarifySession: Identifiable {
+    let id = UUID()
+    var questions: [ClarifyingQuestion]
+}
+
+/// Deleting low-index nodes then appending count-based indices would collide
+/// with survivors and make DFS order nondeterministic (same rule as PlanEditor).
+private func nextOrderIndex(_ nodes: [PlanNode]) -> Int {
+    (nodes.map(\.orderIndex).max() ?? -1) + 1
 }
 
 /// A `PlanDraft` is a value type without identity; box it for `.sheet(item:)`.

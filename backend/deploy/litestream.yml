@@ -1,0 +1,16 @@
+# Litestream -> Cloudflare R2. Credentials live in /etc/idea-space/litestream.env:
+#   R2_BUCKET=idea-space-relay
+#   R2_ENDPOINT=https://<account-id>.r2.cloudflarestorage.com
+#   R2_ACCESS_KEY_ID=...
+#   R2_SECRET_ACCESS_KEY=...
+dbs:
+  - path: /var/lib/idea-space/relay.db
+    replicas:
+      - type: s3
+        bucket: ${R2_BUCKET}
+        path: relay
+        endpoint: ${R2_ENDPOINT}
+        access-key-id: ${R2_ACCESS_KEY_ID}
+        secret-access-key: ${R2_SECRET_ACCESS_KEY}
+        region: auto
+        force-path-style: true

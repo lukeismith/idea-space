@@ -25,6 +25,15 @@ public struct AnalyticsEvent: Sendable, Equatable {
             "accepted": String(accepted),
         ])
     }
+    public static func planAssessed(sufficient: Bool, questionCount: Int) -> Self {
+        .init("plan_assessed", [
+            "sufficient": String(sufficient),
+            "question_count": String(questionCount),
+        ])
+    }
+    public static func planClarified(answeredCount: Int) -> Self {
+        .init("plan_clarified", ["answered_count": String(answeredCount)])
+    }
     public static func stepCompleted() -> Self { .init("step_completed") }
     public static func projectCompleted() -> Self { .init("project_completed") }
     public static func trialStarted() -> Self { .init("trial_started") }

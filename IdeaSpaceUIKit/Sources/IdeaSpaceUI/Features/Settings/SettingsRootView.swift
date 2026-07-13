@@ -18,6 +18,9 @@ public struct SettingsRootView: View {
             Form {
                 MembershipSection()
 
+                // Renders nothing until the buddy relay is enabled (v2 plan §W5).
+                BuddySection()
+
                 if let profile = profiles.first {
                     PreferencesSection(profile: profile)
                 }
@@ -203,6 +206,8 @@ private struct PreferencesSection: View {
             }
         }
 
+        AIAssistanceSection()
+
         Section {
             Toggle("Daily next-action reminder", isOn: reminderBinding)
                 .task { await syncAuthorizationStatus() }
@@ -314,6 +319,29 @@ private struct PreferencesSection: View {
     private func save() { try? modelContext.save() }
 }
 
+// MARK: - AI assistance
+
+/// The master switch that makes "AI is optional" literal (v2 plan §W2).
+/// `AIAssistPreference` is plain UserDefaults — not observable — so a local
+/// @State mirrors it for the Toggle and onChange writes through.
+private struct AIAssistanceSection: View {
+    @State private var isEnabled = AIAssistPreference.isEnabled
+
+    var body: some View {
+        Section {
+            Toggle("AI assistance", isOn: $isEnabled)
+                .onChange(of: isEnabled) { _, newValue in
+                    AIAssistPreference.isEnabled = newValue
+                }
+                .accessibilityIdentifier("settings.aiAssistToggle")
+        } header: {
+            Text("AI assistance")
+        } footer: {
+            Text("Plan drafting and idea suggestions run on-device and are always optional. Turning this off hides every AI feature.")
+        }
+    }
+}
+
 // MARK: - About
 
 private struct AboutSection: View {
@@ -321,7 +349,11 @@ private struct AboutSection: View {
         Section {
             LabeledContent("Version", value: Self.versionString)
 
-            Text("On-device AI. No trackers. Your ideas never leave your devices unless you export them.")
+            // The buddy clause appears with the feature (v2 plan §W5) — the
+            // promise must not mention sharing while sharing doesn't exist.
+            Text(BuddyConfig.isEnabled
+                ? "On-device AI. No trackers. Your ideas never leave your devices unless you export them or share a project with a buddy."
+                : "On-device AI. No trackers. Your ideas never leave your devices unless you export them.")
                 .font(Theme.Font.footnote)
                 .foregroundStyle(Theme.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)

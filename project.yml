@@ -11,6 +11,10 @@ settings:
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
     SWIFT_APPROACHABLE_CONCURRENCY: YES
+    # Luke's team — MUST live here, not only in the pbxproj: xcodegen
+    # regeneration wipes anything Xcode wrote into the generated project,
+    # which silently breaks on-device signing (session task #11).
+    DEVELOPMENT_TEAM: "5QPK7P7D27"
 packages:
   IdeaSpaceKit:
     path: IdeaSpaceKit
@@ -63,6 +67,12 @@ targets:
       path: App/IdeaSpace.entitlements
       properties:
         com.apple.security.application-groups: [group.com.lukesmith.ideaspace]
+        # v2 buddy relay (feature-flagged off until the backend is deployed).
+        # Device builds need the paid team configured before these sign.
+        aps-environment: development
+        com.apple.developer.applesignin: [Default]
+        # Universal links for buddy invites (https://idea-space.app/invite/*).
+        com.apple.developer.associated-domains: ["applinks:idea-space.app"]
   IdeaSpaceUITests:
     type: bundle.ui-testing
     platform: iOS

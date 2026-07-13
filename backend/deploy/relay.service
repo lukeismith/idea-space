@@ -1,0 +1,21 @@
+[Unit]
+Description=idea-space relay
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=relay
+Group=relay
+EnvironmentFile=/etc/idea-space/relay.env
+ExecStart=/usr/local/bin/relay
+WorkingDirectory=/var/lib/idea-space
+Restart=on-failure
+RestartSec=2
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/idea-space
+
+[Install]
+WantedBy=multi-user.target

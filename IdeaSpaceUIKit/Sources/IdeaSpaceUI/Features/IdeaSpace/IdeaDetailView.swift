@@ -4,8 +4,9 @@ import IdeaSpaceCore
 
 /// The full triage surface for one idea (design §4, §5.3). Renders rich body,
 /// voice transcript, photo, and tags; offers confirm/dismiss AI suggestion
-/// chips (never auto-applied); and carries the same Promote / Someday / Archive
-/// actions as the inbox rows.
+/// chips (never auto-applied, hidden entirely when AI assistance is switched
+/// off); and carries the same Promote / Someday / Archive actions as the Idea
+/// Space cards and rows.
 struct IdeaDetailView: View {
     let idea: Idea
     @Binding var path: NavigationPath
@@ -23,6 +24,7 @@ struct IdeaDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Spacing.l) {
                 header
+                noteLinkSection
                 suggestionSection
                 bodySection
                 transcriptSection
@@ -40,11 +42,24 @@ struct IdeaDetailView: View {
         .task {
             guard !suggestionsLoaded else { return }
             suggestionsLoaded = true
+            // Master "AI assistance" switch (v2 plan §W2): off means the
+            // suggestion section never populates, so it never renders.
+            guard AIAssistPreference.isEnabled else { return }
             await loadSuggestions()
         }
     }
 
     // MARK: - Sections
+
+    /// A bare shared-note link can't be read by any app (invite-only iCloud
+    /// permissions) — surface the remediation card instead of a dead URL.
+    @ViewBuilder private var noteLinkSection: some View {
+        if IdeaLinkClassifier.isBareLink(body: idea.bodyPlainText),
+           let url = IdeaLinkClassifier.extractURL(fromBody: idea.bodyPlainText),
+           IdeaLinkClassifier.isSharedNoteLink(url) {
+            NoteLinkRemediationCard(url: url)
+        }
+    }
 
     private var header: some View {
         HStack(spacing: Theme.Spacing.s) {

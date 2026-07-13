@@ -30,6 +30,23 @@ public enum EvalFixtures {
         "the gutters are clogged again and one section is pulling away from the house, need to clean them and re-secure that piece",
         "Refinish the old dresser I got at the flea market, sand it down and stain it",
     ]
+
+    /// Assessment eval (v2 plan §W2): sparse captures a good assessor should
+    /// question — each is missing the facts a plan would have to guess at.
+    public static let sparseAssessmentIdeas: [String] = [
+        "fix the thing in the garage",
+        "make the backyard nicer somehow",
+        "build some kind of storage for the kids' stuff",
+        "do something about the hall closet",
+    ]
+
+    /// Assessment eval: rich captures that must pass as sufficient — they carry
+    /// dimensions, current state, budget, or deadline, so questions would nag.
+    public static let richAssessmentIdeas: [String] = [
+        "Paint the 12x14 ft bedroom the dark green we picked (Behr Vine Leaf); walls are beige and in good shape, ceiling and trim stay white, want it done before the in-laws visit on the 24th, budget about $150",
+        "build three 4ft x 8ft cedar raised garden beds about 18 inches tall along the south fence, soil delivery already booked for Saturday, total budget $400",
+        "Replace the dripping kitchen faucet with the Delta single-handle model I already bought; standard 3-hole stainless sink, the shutoff valves under the sink work fine",
+    ]
 }
 
 public enum EvalRunner {
@@ -60,6 +77,48 @@ public enum EvalRunner {
 
             out += "Would execute? \n\n"
             out += "Edits needed: \n\n"
+        }
+        return out
+    }
+
+    /// Runs `generator.assessContext` over the sparse and rich assessment
+    /// fixtures and returns a Markdown grading sheet. Same contract as `run`:
+    /// never throws, one section per fixture with failures noted inline.
+    public static func runAssessment(
+        generator: any PlanGenerating,
+        sparse: [String] = EvalFixtures.sparseAssessmentIdeas,
+        rich: [String] = EvalFixtures.richAssessmentIdeas
+    ) async -> String {
+        var out = ""
+        out += "# idea-space assessment eval sheet\n\n"
+        out += "Engine: `\(generator.origin.rawValue)` · available: \(generator.isAvailable) · \(sparse.count) sparse + \(rich.count) rich\n\n"
+        out += "Ship bar: every sparse idea draws 1-3 concrete questions (no \"tell me more\"); every rich idea passes as sufficient.\n\n"
+
+        var index = 0
+        for (ideas, expectation) in [(sparse, "should ask questions"), (rich, "should be sufficient")] {
+            for idea in ideas {
+                index += 1
+                out += "---\n\n"
+                out += "## \(index). \(sectionTitle(idea)) — expected: \(expectation)\n\n"
+                out += "> \(idea.replacingOccurrences(of: "\n", with: " "))\n\n"
+
+                let context = IdeaContext(text: idea, domainTag: "diy")
+                do {
+                    let assessment = try await generator.assessContext(for: context)
+                    out += "**Sufficient:** \(assessment.isSufficient)\n\n"
+                    for question in assessment.questions {
+                        var line = "- Q: \(question.prompt)"
+                        if let placeholder = question.placeholder { line += " _(e.g. \(placeholder))_" }
+                        out += line + "\n"
+                    }
+                    if !assessment.questions.isEmpty { out += "\n" }
+                } catch {
+                    out += "_Assessment failed: \(error)_\n\n"
+                }
+
+                out += "Verdict correct? \n\n"
+                out += "Questions concrete? \n\n"
+            }
         }
         return out
     }

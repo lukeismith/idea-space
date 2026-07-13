@@ -1,11 +1,18 @@
 import SwiftUI
 import SwiftData
+import UIKit
 import WidgetKit
 import IdeaSpaceCore
 import IdeaSpaceUI
 
 enum AppTab: Hashable {
-    case today, inbox, projects, library, settings
+    case today, ideas, projects, library, settings
+}
+
+/// Boxes an invite code for `.sheet(item:)` presentation.
+private struct PendingInvite: Identifiable {
+    let code: String
+    var id: String { code }
 }
 
 struct RootView: View {
@@ -15,6 +22,7 @@ struct RootView: View {
     @Query private var profiles: [UserProfile]
     @State private var selectedTab: AppTab = .today
     @State private var showCapture = false
+    @State private var pendingInvite: PendingInvite?
 
     private var needsOnboarding: Bool {
         !(profiles.first?.onboardingComplete ?? false)
@@ -50,14 +58,27 @@ struct RootView: View {
             guard phase == .active else { return }
             Task { await env.entitlements.refresh() }
             try? AudioCleanup.sweep(context: modelContext)
+            LinkEnrichmentService.sweep(context: modelContext)
             NotificationScheduler.reschedule(context: modelContext)
             WidgetCenter.shared.reloadAllTimelines()
+            if BuddyConfig.isEnabled, BuddySession.shared.isSignedIn {
+                UIApplication.shared.registerForRemoteNotifications()
+                Task { await BuddySession.shared.syncSnapshots(context: modelContext) }
+            }
         }
         .onReceive(NotificationRouter.shared.openToday) { _ in
             selectedTab = .today
         }
+        // Universal links (https://<domain>/invite/<code>) arrive as browsing
+        // activities; the custom scheme goes through onOpenURL below.
+        .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
+            if let url = activity.webpageURL { routeInvite(url) }
+        }
         .sheet(isPresented: $showCapture) {
             CaptureSheetView()
+        }
+        .sheet(item: $pendingInvite) { invite in
+            AcceptInviteView(code: invite.code)
         }
     }
 
@@ -66,14 +87,21 @@ struct RootView: View {
         switch url.host() {
         case "capture": if !needsOnboarding { showCapture = true }
         case "today": selectedTab = .today
+        case "invite": routeInvite(url)
         default: break
         }
+    }
+
+    private func routeInvite(_ url: URL) {
+        guard BuddyConfig.isEnabled, !needsOnboarding,
+              let code = InviteLink.code(from: url) else { return }
+        pendingInvite = PendingInvite(code: code)
     }
 
     private var mainTabs: some View {
         TabView(selection: $selectedTab) {
             Tab("Today", systemImage: "sun.max", value: AppTab.today) { TodayRootView() }
-            Tab("Inbox", systemImage: "tray", value: AppTab.inbox) { InboxRootView() }
+            Tab("Ideas", systemImage: "lightbulb", value: AppTab.ideas) { IdeaSpaceRootView() }
             Tab("Projects", systemImage: "hammer", value: AppTab.projects) { ProjectsRootView() }
             Tab("Library", systemImage: "books.vertical", value: AppTab.library) { LibraryRootView() }
             Tab("Settings", systemImage: "gearshape", value: AppTab.settings) { SettingsRootView() }

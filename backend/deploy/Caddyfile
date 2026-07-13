@@ -1,0 +1,20 @@
+# Caddy config for the idea-space relay.
+# Set RELAY_DOMAIN in Caddy's environment (e.g. /etc/caddy/caddy.env loaded by
+# the caddy systemd unit). Auto-TLS via Let's Encrypt needs A/AAAA records for
+# both RELAY_DOMAIN and api.RELAY_DOMAIN pointing at this VPS first.
+
+# Apex serves only what universal links need: the AASA file and the
+# /invite/* fallback page. Everything else on the apex is a friendly 200.
+{$RELAY_DOMAIN} {
+	@relay path /.well-known/apple-app-site-association /invite/*
+	handle @relay {
+		reverse_proxy 127.0.0.1:8080
+	}
+	handle {
+		respond "idea-space" 200
+	}
+}
+
+api.{$RELAY_DOMAIN} {
+	reverse_proxy 127.0.0.1:8080
+}

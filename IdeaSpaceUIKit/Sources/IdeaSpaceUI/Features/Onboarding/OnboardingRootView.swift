@@ -360,7 +360,7 @@ private struct FinishPage: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             VStack(alignment: .leading, spacing: Theme.Spacing.m) {
-                ValueBullet(icon: "plus.circle", text: "Capture an idea — it lands in your Inbox to triage later.")
+                ValueBullet(icon: "plus.circle", text: "Capture an idea — it lands in your Idea Space to triage later.")
                 ValueBullet(icon: "books.vertical", text: "Or open the Library and start from a proven plan.")
             }
         }

@@ -2,10 +2,13 @@ import SwiftData
 import SwiftUI
 import IdeaSpaceCore
 
-/// The triage surface (charter §4, design §4). Owns its navigation stack; a
-/// segmented filter switches between Inbox, Someday, and Archived. Promoted
-/// ideas are excluded everywhere — they live on as projects.
-public struct InboxRootView: View {
+/// The Idea Space — the app's namesake surface (charter §4, v2 plan §W4).
+/// Owns its navigation stack; a segmented filter switches between the active
+/// Ideas set, Someday, and Archived. Active ideas render as a corkboard by
+/// default, with a persisted list-mode toggle as the fully linear fallback;
+/// Someday and Archived stay simple lists. Promoted ideas are excluded
+/// everywhere — they live on as projects.
+public struct IdeaSpaceRootView: View {
     public init() {}
 
     @Environment(AppEnvironment.self) private var env
@@ -18,11 +21,17 @@ public struct InboxRootView: View {
     )
     private var ideas: [Idea]
 
-    @State private var segment: Segment = .inbox
+    @AppStorage("ideaspace.viewMode") private var viewModeRaw = ViewMode.board.rawValue
+
+    @State private var segment: Segment = .ideas
     @State private var path = NavigationPath()
     @State private var showCapture = false
     @State private var showPaywall = false
     @State private var pendingDelete: Idea?
+
+    private var viewMode: ViewMode {
+        ViewMode(rawValue: viewModeRaw) ?? .board
+    }
 
     private var visibleIdeas: [Idea] {
         let raw = segment.status.rawValue
@@ -40,16 +49,20 @@ public struct InboxRootView: View {
                 .padding(.top, Theme.Spacing.s)
                 .padding(.bottom, Theme.Spacing.s)
 
-                if visibleIdeas.isEmpty {
-                    emptyState.frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else {
-                    ideaList
-                }
+                content
             }
             .background(Theme.background)
-            .navigationTitle("Inbox")
+            .navigationTitle("Idea Space")
             .navigationBarTitleDisplayMode(.large)
             .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        viewModeRaw = (viewMode == .board ? ViewMode.list : .board).rawValue
+                    } label: {
+                        Image(systemName: viewMode == .board ? "list.bullet" : "square.grid.2x2")
+                    }
+                    .accessibilityLabel(viewMode == .board ? "Switch to list view" : "Switch to board view")
+                }
                 ToolbarItem(placement: .primaryAction) {
                     Button { showCapture = true } label: {
                         Image(systemName: "plus")
@@ -83,6 +96,33 @@ public struct InboxRootView: View {
             .onAppear {
                 try? AudioCleanup.sweep(context: modelContext)
             }
+        }
+    }
+
+    // MARK: - Content
+
+    /// The board is the default face of the active Ideas set; Someday and
+    /// Archived are lighter-weight lists, and list mode is the linear path
+    /// for VoiceOver and large Dynamic Type.
+    @ViewBuilder
+    private var content: some View {
+        if segment == .ideas, viewMode == .board {
+            IdeaBoardView(
+                ideas: visibleIdeas,
+                onOpen: { path.append($0) },
+                onPromote: { handlePromote($0) },
+                onSomeday: {
+                    InboxTriage.move($0, to: .someday, destination: "someday", env: env, context: modelContext)
+                },
+                onArchive: {
+                    InboxTriage.move($0, to: .archived, destination: "archive", env: env, context: modelContext)
+                },
+                onCapture: { showCapture = true }
+            )
+        } else if visibleIdeas.isEmpty {
+            emptyState.frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else {
+            ideaList
         }
     }
 
@@ -135,10 +175,10 @@ public struct InboxRootView: View {
     @ViewBuilder
     private var emptyState: some View {
         switch segment {
-        case .inbox:
+        case .ideas:
             EmptyState(
-                icon: "tray",
-                title: "Inbox zero",
+                icon: "lightbulb",
+                title: "Room to think",
                 message: "Ideas land here — tap + to capture your first.",
                 actionTitle: "Capture an idea",
                 action: { showCapture = true }
@@ -170,7 +210,7 @@ public struct InboxRootView: View {
         let promote = TriageAction(title: "Promote", icon: "arrow.up.forward.circle.fill", tint: Theme.success, edge: .leading) {
             handlePromote(idea)
         }
-        let restore = TriageAction(title: "To Inbox", icon: "tray.and.arrow.down", tint: Theme.accent, edge: .leading) {
+        let restore = TriageAction(title: "Restore", icon: "arrow.uturn.backward", tint: Theme.accent, edge: .leading) {
             InboxTriage.move(idea, to: .inbox, destination: nil, env: env, context: modelContext)
         }
 
@@ -200,19 +240,23 @@ public struct InboxRootView: View {
     }
 }
 
+private enum ViewMode: String {
+    case board, list
+}
+
 private enum Segment: String, CaseIterable, Identifiable {
-    case inbox, someday, archived
+    case ideas, someday, archived
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .inbox: "Inbox"
+        case .ideas: "Ideas"
         case .someday: "Someday"
         case .archived: "Archived"
         }
     }
     var status: IdeaStatus {
         switch self {
-        case .inbox: .inbox
+        case .ideas: .inbox
         case .someday: .someday
         case .archived: .archived
         }
@@ -293,7 +337,7 @@ private struct IdeaRow: View {
 }
 
 #if DEBUG
-#Preview("Inbox") {
+#Preview("Idea Space") {
     let env = AppEnvironment.preview()
     let context = env.modelContainer.mainContext
     let voice = Idea(source: .voice, bodyPlainText: "Voice memo (transcribing…)")
@@ -304,7 +348,7 @@ private struct IdeaRow: View {
     context.insert(Idea(source: .text, title: "Build raised garden beds", bodyPlainText: "Two 4x8 cedar beds along the south fence"))
     context.insert(Idea(source: .share, bodyPlainText: "https://example.com/fence-repair-guide"))
 
-    return InboxRootView()
+    return IdeaSpaceRootView()
         .environment(env)
         .modelContainer(env.modelContainer)
 }

@@ -20,6 +20,9 @@ public final class Idea {
     public var bodyPlainText: String = ""
     public var transcript: String?
     public var tags: [String] = []
+    // v2 additions: persisted card position on the Idea Space board (nil = unsorted shelf).
+    public var boardX: Double?
+    public var boardY: Double?
     @Relationship(deleteRule: .cascade, inverse: \Attachment.idea)
     public var attachments: [Attachment]? = []
     public var project: Project?

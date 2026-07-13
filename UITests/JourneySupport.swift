@@ -1,6 +1,7 @@
 import XCTest
 
-// Shared helpers for the E2E journey suite (Wave G). Screenshots are attached
+// Shared helpers for the E2E journey suite (Wave G, updated for v2 — Idea
+// Space board, human-first planning, two-phase AI). Screenshots are attached
 // with .keepAlways and exported from the .xcresult bundle afterwards via
 // `xcrun xcresulttool export attachments`.
 
@@ -48,14 +49,39 @@ extension XCTestCase {
         app.buttons[name].tapWhenReady()
     }
 
-    /// The floating "+" capture control (present on every tab). Inbox also has a
-    /// toolbar "+" with the same label, so first match is fine.
+    /// The floating "+" capture control (present on every tab). The Idea Space
+    /// toolbar "+" shares the same label, so first match is fine.
     @MainActor
     func captureButton(_ app: XCUIApplication) -> XCUIElement {
         app.buttons["Capture an idea"].firstMatch
     }
 
-    /// Tap a segment in a segmented control (capture modality / inbox filter).
+    /// Idea Space board cards. Each card is a single accessibility element
+    /// (children ignored, button trait) carrying `ideaspace.card`; querying
+    /// descendants of any type is robust to how SwiftUI classifies it.
+    @MainActor
+    func boardCards(_ app: XCUIApplication) -> XCUIElementQuery {
+        app.descendants(matching: .any).matching(identifier: "ideaspace.card")
+    }
+
+    /// First element carrying an accessibility identifier, regardless of type
+    /// (SwiftUI toggles/fields land as different element types per context).
+    @MainActor
+    func anyElement(_ app: XCUIApplication, id: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: id).firstMatch
+    }
+
+    /// Best-effort keyboard dismissal: scrollable SwiftUI content dismisses
+    /// interactively on a downward swipe. Callers with a surer path (e.g. the
+    /// plan node editor) layer their own fallback on top.
+    @MainActor
+    func dismissKeyboard(_ app: XCUIApplication) {
+        guard app.keyboards.count > 0 else { return }
+        app.swipeDown()
+        hold(0.6)
+    }
+
+    /// Tap a segment in a segmented control (capture modality / Idea Space filter).
     @MainActor
     func tapSegment(_ app: XCUIApplication, _ label: String) {
         let inControl = app.segmentedControls.buttons[label]

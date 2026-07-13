@@ -31,6 +31,13 @@ public struct ExportDataView: View {
                 }
             }
             .disabled(isExporting)
+            // The sheet must hang off exactly ONE row. On the enclosing Group,
+            // SwiftUI replicates the modifier onto every vended row, creating
+            // duplicate presenters whose racing presentations tear the just-
+            // presented sheet back down.
+            .sheet(item: $archive) { archive in
+                ShareSheet(items: [archive.url])
+            }
 
             Text("Markdown + your photos. Yours to keep — no lock-in.")
                 .font(Theme.Font.footnote)
@@ -41,9 +48,6 @@ public struct ExportDataView: View {
                     .font(Theme.Font.footnote)
                     .foregroundStyle(Theme.warning)
             }
-        }
-        .sheet(item: $archive) { archive in
-            ShareSheet(items: [archive.url])
         }
     }
 

@@ -19,6 +19,7 @@ public struct DesignSystemGallery: View {
                     colorSection
                     typeSection
                     captureSection
+                    boardSection
                     planSection(data)
                     progressSection
                     chipSection
@@ -73,6 +74,36 @@ public struct DesignSystemGallery: View {
         }
     }
 
+    private var boardSection: some View {
+        GallerySection("IdeaCard · BoardDropZone · BoardBackdrop") {
+            ZStack {
+                BoardBackdrop()
+                HStack(alignment: .top, spacing: Theme.Spacing.m) {
+                    IdeaCard(
+                        content: .text(title: "Raised garden beds", snippet: "Two 4x8 cedar beds along the south fence"),
+                        age: .now,
+                        rotation: .degrees(-1.5)
+                    )
+                    IdeaCard(
+                        content: .voice(snippet: nil, isTranscribing: true),
+                        age: .now,
+                        rotation: .degrees(1.2),
+                        isLifted: true
+                    )
+                }
+                .padding(Theme.Spacing.m)
+            }
+            .frame(height: IdeaCard.boardSize.height + 48)
+            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.large, style: .continuous))
+            HStack(spacing: Theme.Spacing.s) {
+                BoardDropZone(title: "Someday", systemImage: "moon.zzz", tint: Theme.accent, isTargeted: false)
+                BoardDropZone(title: "Promote", systemImage: "arrow.up.forward.circle.fill", tint: Theme.success, isTargeted: true)
+                BoardDropZone(title: "Archive", systemImage: "archivebox", tint: Theme.secondaryText, isTargeted: false)
+            }
+            .frame(height: 64)
+        }
+    }
+
     private func planSection(_ data: GalleryData) -> some View {
         GallerySection("PlanTreeView") {
             PlanTreeView(
@@ -117,8 +148,8 @@ public struct DesignSystemGallery: View {
     private var emptyStateSection: some View {
         GallerySection("EmptyState") {
             EmptyState(
-                icon: "tray",
-                title: "Inbox zero",
+                icon: "lightbulb",
+                title: "Room to think",
                 message: "Every idea has been triaged.",
                 actionTitle: "Capture an idea",
                 action: {}
