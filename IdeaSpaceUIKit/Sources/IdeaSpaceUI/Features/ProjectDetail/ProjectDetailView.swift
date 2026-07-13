@@ -308,6 +308,10 @@ public struct ProjectDetailView: View {
         }
         node.project = project
         modelContext.insert(node)
+        // A milestone whose children were all complete is itself marked
+        // complete; adding a fresh (incomplete) step under it must un-complete
+        // the milestone, or its checkmark contradicts the new step.
+        PlanCascade.reconcileAncestors(of: node)
         save()
         recordManualComposerAdd(planWasEmpty: wasEmpty)
     }
@@ -347,6 +351,11 @@ public struct ProjectDetailView: View {
     /// Cap gate first, then assessment. Assessment never consumes the cap —
     /// only accepting a generated draft does (`acceptDraft`).
     private func beginAIDraft() {
+        // The assessing indicator does not block hits, so the "Draft with AI"
+        // button stays tappable while phase 1 runs; a second tap would cancel
+        // the in-flight assessment task (clearing the spinner early) and waste
+        // a redundant assessment. Ignore re-entry while a phase is active.
+        guard !isAssessing, !isGenerating else { return }
         generationError = nil
         guard let generator = aiGenerator else {
             beginTemplateAutoMatch()
