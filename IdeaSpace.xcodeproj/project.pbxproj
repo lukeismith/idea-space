@@ -16,6 +16,8 @@
 		81921358CF0C7731270E66E0 /* IdeaSpaceShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 31C86962C7884F5AF686BC99 /* IdeaSpaceShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		87648D07B513E463F99A699E /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D35B98195261C8AE53F860BB /* ShareViewController.swift */; };
 		8D4920C6669A75DB6AE9DD27 /* IdeaSpaceCore in Frameworks */ = {isa = PBXBuildFile; productRef = A4FCDAB386E627F5FBEA3AE6 /* IdeaSpaceCore */; };
+		A05A76D880C7A3D7585E6554 /* JourneyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 505759C1A37149715B9CEE33 /* JourneyTests.swift */; };
+		AE49B900C676F67DD9593177 /* DeepLinkTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F1B1BAD1D04CE270FCD21C3 /* DeepLinkTests.swift */; };
 		BC2AF8E1AECD7E3DF98EC9E2 /* IdeaSpaceCore in Frameworks */ = {isa = PBXBuildFile; productRef = 7A30060FE37EE2046A45EE82 /* IdeaSpaceCore */; };
 		CA9FAF75ABB4B41805234FA5 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 1F886A61A261D8F29A1F6010 /* Assets.xcassets */; };
 		D8D9639E68A3ED1B9DD3951E /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1936348BD6CCCFEB04D2CF53 /* RootView.swift */; };
@@ -71,11 +73,13 @@
 		31C86962C7884F5AF686BC99 /* IdeaSpaceShare.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = IdeaSpaceShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		3ECE660D50953DB368729B9B /* IdeaSpace.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = IdeaSpace.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		4F3D5EAC2DE5A4C0EBCFA0B7 /* Products.storekit */ = {isa = PBXFileReference; path = Products.storekit; sourceTree = "<group>"; };
+		505759C1A37149715B9CEE33 /* JourneyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JourneyTests.swift; sourceTree = "<group>"; };
 		50F3F5EF27AD70EB5CD9A6BF /* NotificationRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationRouter.swift; sourceTree = "<group>"; };
 		71BC3DA7220A7009DE9836F0 /* IdeaSpaceApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IdeaSpaceApp.swift; sourceTree = "<group>"; };
 		71C0A7B022F1599B3F63AED4 /* IdeaSpaceWidget.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = IdeaSpaceWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		7332D64E0B16BE25D266B329 /* IdeaSpace.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = IdeaSpace.entitlements; sourceTree = "<group>"; };
 		7E633F77C66BBFB53AAAA321 /* IdeaSpaceShare.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = IdeaSpaceShare.entitlements; sourceTree = "<group>"; };
+		8F1B1BAD1D04CE270FCD21C3 /* DeepLinkTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeepLinkTests.swift; sourceTree = "<group>"; };
 		B321F3EB58E8A30F531D06DF /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		D17CC5F043E9AC839CA28CEB /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		D35B98195261C8AE53F860BB /* ShareViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
@@ -117,7 +121,9 @@
 		0509AAFB94E282365A1D5AF3 /* UITests */ = {
 			isa = PBXGroup;
 			children = (
+				8F1B1BAD1D04CE270FCD21C3 /* DeepLinkTests.swift */,
 				176C0EABB75C21C1B1AFFDCC /* JourneySupport.swift */,
+				505759C1A37149715B9CEE33 /* JourneyTests.swift */,
 			);
 			path = UITests;
 			sourceTree = "<group>";
@@ -328,7 +334,9 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				AE49B900C676F67DD9593177 /* DeepLinkTests.swift in Sources */,
 				135F1E5658ABCF65CDC93D03 /* JourneySupport.swift in Sources */,
+				A05A76D880C7A3D7585E6554 /* JourneyTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

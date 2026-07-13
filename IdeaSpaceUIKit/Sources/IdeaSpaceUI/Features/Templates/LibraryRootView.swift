@@ -116,6 +116,7 @@ private struct TemplateCard: View {
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(template.title). \(ComplexityBadge.label(template.complexity)). \(TemplateMeta.line(for: template)).")
         .accessibilityAddTraits(.isButton)
+        .accessibilityIdentifier("library.templateCard")
     }
 }
 

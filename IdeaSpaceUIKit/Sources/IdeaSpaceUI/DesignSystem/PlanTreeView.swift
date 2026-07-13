@@ -186,6 +186,7 @@ private struct TaskRow: View {
         .accessibilityAction(named: node.isComplete ? "Mark incomplete" : "Mark complete") {
             onToggle(node)
         }
+        .accessibilityIdentifier("plan.taskRow")
     }
 
     @ViewBuilder private var rowBackground: some View {

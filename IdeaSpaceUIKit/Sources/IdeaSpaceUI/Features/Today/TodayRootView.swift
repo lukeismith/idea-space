@@ -218,6 +218,7 @@ private struct TodayProjectRow: View {
         .accessibilityAction(named: Text(action == nil ? "Open project" : "Complete step")) {
             if let action { beginComplete(action) } else { onOpen() }
         }
+        .accessibilityIdentifier("today.projectRow")
     }
 
     // MARK: Row content
