@@ -1,0 +1,52 @@
+{
+  "id": "garage-organization",
+  "title": "Organize the Garage",
+  "keywords": ["garage", "garage organization", "organize garage", "garage storage", "shelving", "garage cleanout", "tools", "storage", "pegboard", "declutter garage"],
+  "domainTag": "home",
+  "complexity": "complex",
+  "materials": [
+    "Heavy-duty shelving units",
+    "Wall-mounted storage (pegboard, hooks, rails)",
+    "Clear labeled bins",
+    "Overhead ceiling storage rack (optional)",
+    "Broom and shop vacuum",
+    "Trash bags",
+    "Bike and tool hooks",
+    "Drill and stud finder",
+    "Chalk or tape to zone the floor"
+  ],
+  "milestones": [
+    {
+      "title": "Clear it out",
+      "steps": [
+        {"title": "This weekend, pull everything out of one section of the garage onto the driveway.", "detail": "Emptying a zone forces a decision on every item and shows how much space you really have.", "effortMinutes": 90},
+        {"title": "Sort everything into keep, donate, sell, and trash piles.", "effortMinutes": 60},
+        {"title": "Toss the trash and load donations into the car.", "effortMinutes": 30}
+      ]
+    },
+    {
+      "title": "Plan the zones",
+      "steps": [
+        {"title": "Sweep and clean the empty floor and walls.", "effortMinutes": 45},
+        {"title": "Map zones on the floor with chalk: tools, sports, seasonal, garden.", "detail": "Grouping by how often you use things — daily items at eye level, seasonal up high — is what keeps it organized.", "effortMinutes": 30},
+        {"title": "Measure the walls and pick shelving and wall storage to fit.", "effortMinutes": 45}
+      ]
+    },
+    {
+      "title": "Install storage",
+      "steps": [
+        {"title": "Find the studs and mount the shelving units and pegboard.", "effortMinutes": 90},
+        {"title": "Add overhead racks for bulky seasonal items.", "effortMinutes": 60},
+        {"title": "Hang hooks for bikes, ladders, and long tools.", "effortMinutes": 45}
+      ]
+    },
+    {
+      "title": "Put it back",
+      "steps": [
+        {"title": "Load the keep items into labeled bins by zone.", "effortMinutes": 60},
+        {"title": "Place everything in its zone, heavy items low.", "effortMinutes": 45},
+        {"title": "Photograph the finished layout to help it stay that way.", "effortMinutes": 10}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "id": "bathroom-refresh",
+  "title": "Refresh a Bathroom",
+  "keywords": ["bathroom", "bathroom refresh", "bathroom makeover", "bathroom update", "vanity", "faucet", "caulk", "regrout", "mirror", "bathroom paint", "powder room"],
+  "domainTag": "home",
+  "complexity": "complex",
+  "materials": [
+    "Bathroom-grade (mildew-resistant) paint and primer",
+    "New faucet and fixtures",
+    "New vanity or cabinet hardware",
+    "Silicone caulk and caulk gun",
+    "Grout and grout float",
+    "Utility knife",
+    "Painter's tape",
+    "Screwdrivers and an adjustable wrench",
+    "Plumber's tape",
+    "New mirror or light fixture (optional)",
+    "Cleaning supplies"
+  ],
+  "milestones": [
+    {
+      "title": "Plan and prep",
+      "steps": [
+        {"title": "This weekend, list what looks dated or worn and photograph each thing you want to change.", "detail": "A refresh is high-impact swaps, not demolition. Prioritize paint, fixtures, and fresh caulk.", "effortMinutes": 40},
+        {"title": "Set a budget and buy the paint, fixtures, and hardware.", "effortMinutes": 60},
+        {"title": "Clear the room and clean every surface thoroughly.", "effortMinutes": 45}
+      ]
+    },
+    {
+      "title": "Refresh the surfaces",
+      "steps": [
+        {"title": "Cut out the old caulk from the tub, sink, and counters.", "effortMinutes": 45},
+        {"title": "Scrub or regrout the tile as needed and let it cure.", "effortMinutes": 90},
+        {"title": "Tape off and paint the walls with mildew-resistant paint.", "detail": "Bathrooms hold moisture — use bathroom-grade paint or it will peel and spot within a year.", "effortMinutes": 120},
+        {"title": "Apply fresh silicone caulk and smooth the beads.", "effortMinutes": 45}
+      ]
+    },
+    {
+      "title": "Swap the fixtures",
+      "steps": [
+        {"title": "Shut off the water supply before touching any plumbing.", "detail": "Find the shutoff valves under the sink and behind the toilet first, so a leak doesn't become a flood.", "effortMinutes": 15},
+        {"title": "Replace the faucet, wrapping the threads with plumber's tape.", "effortMinutes": 60},
+        {"title": "Swap the cabinet hardware, towel bars, and paper holder.", "effortMinutes": 45},
+        {"title": "Update the mirror and light fixture if you're replacing them.", "effortMinutes": 60}
+      ]
+    },
+    {
+      "title": "Finish",
+      "steps": [
+        {"title": "Turn the water back on and check every connection for leaks.", "effortMinutes": 30},
+        {"title": "Style with fresh towels and accessories, and do a final clean.", "effortMinutes": 30}
+      ]
+    }
+  ]
+}

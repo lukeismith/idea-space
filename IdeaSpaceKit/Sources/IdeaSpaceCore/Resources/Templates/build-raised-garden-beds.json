@@ -1,0 +1,56 @@
+{
+  "id": "build-raised-garden-beds",
+  "title": "Build Raised Garden Beds",
+  "keywords": ["raised garden bed", "raised beds", "garden bed", "raised bed", "vegetable garden", "planter box", "grow vegetables", "garden boxes", "raised garden"],
+  "domainTag": "diy",
+  "complexity": "complex",
+  "materials": [
+    "Untreated cedar or fir boards (2x10 or 2x12)",
+    "Corner brackets or 4x4 corner posts",
+    "Exterior wood screws (3-inch)",
+    "Landscape fabric",
+    "Cardboard for the weed barrier",
+    "Garden soil, compost, and topsoil mix",
+    "Drill or driver",
+    "Circular saw or handsaw",
+    "Tape measure and speed square",
+    "Level",
+    "Wheelbarrow",
+    "Work gloves"
+  ],
+  "milestones": [
+    {
+      "title": "Plan and gather materials",
+      "steps": [
+        {"title": "This weekend, pick a spot that gets 6+ hours of sun and stake out the bed footprint.", "detail": "Sun is the single biggest factor in yield. Watch the spot across a day before committing.", "effortMinutes": 45},
+        {"title": "Decide the bed dimensions, keeping the width to about 4 feet so you can reach the middle.", "effortMinutes": 20},
+        {"title": "Calculate the soil volume and board lengths, then buy your materials.", "detail": "Length x width x depth gives cubic feet of soil. Soil is heavier and pricier than people expect — pad the estimate.", "effortMinutes": 45}
+      ]
+    },
+    {
+      "title": "Build the boxes",
+      "steps": [
+        {"title": "Cut the boards to length.", "effortMinutes": 45},
+        {"title": "Assemble the corners with brackets or posts, checking each is square.", "effortMinutes": 60},
+        {"title": "Reinforce the long sides with a center stake if the bed is over 6 feet.", "effortMinutes": 30},
+        {"title": "Set the box in place and level it, digging down the high side.", "effortMinutes": 45}
+      ]
+    },
+    {
+      "title": "Site and fill",
+      "steps": [
+        {"title": "Lay cardboard or landscape fabric inside to block weeds.", "effortMinutes": 30},
+        {"title": "Fill with a topsoil and compost mix, watering as you go to settle it.", "detail": "This is the sweatiest step — a full bed is a lot of wheelbarrow trips. Recruit a helper if you can.", "effortMinutes": 90},
+        {"title": "Let the soil settle for a few days, then top off any low spots.", "effortMinutes": 20}
+      ]
+    },
+    {
+      "title": "Plant",
+      "steps": [
+        {"title": "Plan your layout, spacing plants per the seed packet.", "effortMinutes": 30},
+        {"title": "Plant your seeds or seedlings and water them in.", "effortMinutes": 60},
+        {"title": "Add mulch to hold moisture and set a regular watering routine.", "effortMinutes": 30}
+      ]
+    }
+  ]
+}

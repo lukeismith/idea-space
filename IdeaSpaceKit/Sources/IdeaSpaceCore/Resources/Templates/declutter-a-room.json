@@ -1,0 +1,32 @@
+{
+  "id": "declutter-a-room",
+  "title": "Declutter a Room",
+  "keywords": ["declutter", "decluttering", "clutter", "tidy", "organize room", "clean out", "sort", "purge", "minimize", "mess", "clear out"],
+  "domainTag": "home",
+  "complexity": "simple",
+  "materials": [
+    "Boxes or bins labeled keep, donate, sell, and trash",
+    "Trash bags",
+    "Donation bags",
+    "Cleaning supplies",
+    "Label maker or sticky notes",
+    "Timer"
+  ],
+  "milestones": [
+    {
+      "title": "",
+      "steps": [
+        {"title": "This weekend, pick one room and set a timer for 30 minutes to start on a single surface or corner.", "detail": "Starting small beats waiting for a free whole day that never comes. One corner builds momentum.", "effortMinutes": 30},
+        {"title": "Set out four bins: keep, donate, sell, and trash.", "effortMinutes": 15},
+        {"title": "Clear one zone completely, sorting every item into a bin.", "effortMinutes": 60},
+        {"title": "For each keep item, decide its permanent home.", "effortMinutes": 30},
+        {"title": "Bag the trash and take it out immediately.", "effortMinutes": 15},
+        {"title": "Box the donations and put them in the car.", "detail": "Getting donations out of the house the same day stops them drifting back into the keep pile.", "effortMinutes": 20},
+        {"title": "Photograph anything worth selling and list it.", "effortMinutes": 30},
+        {"title": "Wipe down and clean the cleared surfaces.", "effortMinutes": 30},
+        {"title": "Move to the next zone and repeat the sort.", "effortMinutes": 60},
+        {"title": "Do a final tidy and enjoy the cleared space.", "effortMinutes": 20}
+      ]
+    }
+  ]
+}

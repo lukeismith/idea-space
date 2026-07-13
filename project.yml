@@ -1,0 +1,127 @@
+name: IdeaSpace
+options:
+  bundleIdPrefix: com.lukesmith
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    TARGETED_DEVICE_FAMILY: "1"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_APPROACHABLE_CONCURRENCY: YES
+packages:
+  IdeaSpaceKit:
+    path: IdeaSpaceKit
+  IdeaSpaceUIKit:
+    path: IdeaSpaceUIKit
+schemes:
+  IdeaSpace:
+    build:
+      targets:
+        IdeaSpace: all
+    run:
+      config: Debug
+      storeKitConfiguration: App/Products.storekit
+    test:
+      config: Debug
+      targets:
+        - IdeaSpaceUITests
+targets:
+  IdeaSpace:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+    dependencies:
+      - package: IdeaSpaceKit
+        product: IdeaSpaceCore
+      - package: IdeaSpaceUIKit
+        product: IdeaSpaceUI
+      - target: IdeaSpaceWidget
+      - target: IdeaSpaceShare
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.lukesmith.ideaspace
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: idea-space
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        ITSAppUsesNonExemptEncryption: false
+        NSMicrophoneUsageDescription: "idea-space records voice memos so your spoken ideas can be transcribed on-device. Audio is deleted 30 days after transcription."
+        NSSpeechRecognitionUsageDescription: "Transcription happens on-device to turn voice captures into text ideas. Nothing is sent to a server."
+        NSCameraUsageDescription: "Snap photos of the project, the inspiration, or the materials to capture ideas visually."
+        CFBundleURLTypes:
+          - CFBundleURLName: com.lukesmith.ideaspace
+            CFBundleURLSchemes: [ideaspace]
+    entitlements:
+      path: App/IdeaSpace.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.lukesmith.ideaspace]
+  IdeaSpaceUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: UITests
+    dependencies:
+      - target: IdeaSpace
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.lukesmith.ideaspace.uitests
+        TEST_TARGET_NAME: IdeaSpace
+        GENERATE_INFOPLIST_FILE: YES
+  IdeaSpaceWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Widget
+    dependencies:
+      - package: IdeaSpaceKit
+        product: IdeaSpaceCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.lukesmith.ideaspace.widget
+        SKIP_INSTALL: YES
+    info:
+      path: Widget/Info.plist
+      properties:
+        CFBundleDisplayName: idea-space
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: Widget/IdeaSpaceWidget.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.lukesmith.ideaspace]
+  IdeaSpaceShare:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: ShareExt
+    dependencies:
+      - package: IdeaSpaceKit
+        product: IdeaSpaceCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.lukesmith.ideaspace.share
+        SKIP_INSTALL: YES
+    info:
+      path: ShareExt/Info.plist
+      properties:
+        CFBundleDisplayName: idea-space
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
+          NSExtensionAttributes:
+            NSExtensionActivationRule:
+              NSExtensionActivationSupportsText: true
+              NSExtensionActivationSupportsWebURLWithMaxCount: 1
+              NSExtensionActivationSupportsImageWithMaxCount: 4
+    entitlements:
+      path: ShareExt/IdeaSpaceShare.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.lukesmith.ideaspace]

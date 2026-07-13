@@ -1,0 +1,31 @@
+{
+  "id": "set-up-composting",
+  "title": "Set Up Composting",
+  "keywords": ["compost", "composting", "compost bin", "food scraps", "garden", "kitchen scraps", "worm bin", "organic waste", "compost pile"],
+  "domainTag": "home",
+  "complexity": "simple",
+  "materials": [
+    "Compost bin or tumbler (or materials to build one)",
+    "Brown material (dry leaves, cardboard, shredded paper)",
+    "Green material (food scraps, grass clippings)",
+    "Small covered kitchen countertop pail",
+    "Garden fork or compost aerator",
+    "Compost thermometer (optional)"
+  ],
+  "milestones": [
+    {
+      "title": "",
+      "steps": [
+        {"title": "This week, pick a shady, well-drained spot in the yard and set your bin there.", "detail": "Some shade keeps the pile from drying out, and easy access means you'll actually use it.", "effortMinutes": 30},
+        {"title": "Set up a small covered pail on the kitchen counter for scraps.", "effortMinutes": 15},
+        {"title": "Start the pile with a layer of browns like dry leaves or cardboard.", "effortMinutes": 20},
+        {"title": "Add greens such as fruit and veg scraps and coffee grounds as you collect them.", "effortMinutes": 15},
+        {"title": "Keep a rough two-to-one ratio of browns to greens.", "detail": "Too many greens and it smells; too many browns and it stalls. Keep dry material nearby to balance.", "effortMinutes": 10},
+        {"title": "Turn the pile with a fork about once a week to add air.", "effortMinutes": 20},
+        {"title": "Check the moisture — it should feel like a wrung-out sponge.", "effortMinutes": 10},
+        {"title": "Keep meat, dairy, and oily food out, since they attract pests.", "effortMinutes": 5},
+        {"title": "Harvest finished compost from the bottom once it's dark and crumbly.", "effortMinutes": 30}
+      ]
+    }
+  ]
+}

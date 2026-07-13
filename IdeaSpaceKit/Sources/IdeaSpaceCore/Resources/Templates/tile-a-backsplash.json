@@ -1,0 +1,53 @@
+{
+  "id": "tile-a-backsplash",
+  "title": "Tile a Backsplash",
+  "keywords": ["backsplash", "tile backsplash", "kitchen backsplash", "tile", "tiling", "subway tile", "mosaic", "grout", "kitchen wall", "tile wall"],
+  "domainTag": "diy",
+  "complexity": "complex",
+  "materials": [
+    "Tile (measured area plus 10% overage)",
+    "Tile adhesive or thinset mortar",
+    "Notched trowel",
+    "Tile spacers",
+    "Grout (sanded or unsanded to match the joint width)",
+    "Grout float",
+    "Tile cutter or wet saw",
+    "Tile nippers",
+    "Level",
+    "Painter's tape",
+    "Sponges and buckets",
+    "Grout sealer",
+    "Silicone caulk"
+  ],
+  "milestones": [
+    {
+      "title": "Prep the wall",
+      "steps": [
+        {"title": "This weekend, measure the backsplash area, add 10% for cuts, and buy tile and supplies.", "detail": "The overage covers breakage and mistakes — running short mid-project risks a dye-lot mismatch on the second batch.", "effortMinutes": 45},
+        {"title": "Clear the counters and cut power to the outlets in the work area.", "detail": "You'll be working around outlets with wet materials. Kill the power at the breaker first.", "effortMinutes": 20},
+        {"title": "Clean and degrease the wall, then lightly sand any glossy paint.", "effortMinutes": 30},
+        {"title": "Find your center line and mark level layout lines.", "effortMinutes": 40}
+      ]
+    },
+    {
+      "title": "Set the tile",
+      "steps": [
+        {"title": "Do a dry layout along the counter to check the cuts and spacing.", "effortMinutes": 45},
+        {"title": "Spread thinset with a notched trowel over a small section.", "effortMinutes": 30},
+        {"title": "Press the tiles in with a slight twist, using spacers.", "detail": "Work in small sections so the adhesive doesn't skin over before you place the tile.", "effortMinutes": 90},
+        {"title": "Cut the edge and outlet tiles with a wet saw or tile cutter.", "effortMinutes": 75},
+        {"title": "Let the adhesive cure overnight before grouting.", "effortMinutes": 15}
+      ]
+    },
+    {
+      "title": "Grout and finish",
+      "steps": [
+        {"title": "Remove the spacers and mix the grout.", "effortMinutes": 30},
+        {"title": "Work grout into the joints with the float held at an angle.", "effortMinutes": 60},
+        {"title": "Wipe the haze with a damp sponge, rinsing often.", "detail": "Timing matters — too soon pulls grout from the joints, too late leaves haze that's hard to remove.", "effortMinutes": 45},
+        {"title": "Let the grout cure, then apply sealer.", "effortMinutes": 40},
+        {"title": "Caulk the counter and corner seams and restore power.", "effortMinutes": 30}
+      ]
+    }
+  ]
+}

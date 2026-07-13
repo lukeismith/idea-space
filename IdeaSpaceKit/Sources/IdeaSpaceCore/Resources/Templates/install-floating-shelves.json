@@ -1,0 +1,34 @@
+{
+  "id": "install-floating-shelves",
+  "title": "Install Floating Shelves",
+  "keywords": ["floating shelves", "floating shelf", "shelf", "shelves", "wall shelf", "install shelves", "hang shelves", "bracket", "mount", "storage"],
+  "domainTag": "diy",
+  "complexity": "simple",
+  "materials": [
+    "Floating shelves with concealed brackets",
+    "Stud finder",
+    "Drill and bit set",
+    "Level",
+    "Pencil",
+    "Wall anchors and screws (for spots that miss a stud)",
+    "Tape measure",
+    "Safety glasses"
+  ],
+  "milestones": [
+    {
+      "title": "",
+      "steps": [
+        {"title": "This week, hold a shelf against the wall with painter's tape to test the height and placement.", "detail": "Live with the tape line for a day if you can — eye-level and reach matter more than a measured guess.", "effortMinutes": 30},
+        {"title": "Find and mark the studs behind your chosen spot.", "detail": "Anchoring into a stud holds far more weight than drywall anchors alone.", "effortMinutes": 20},
+        {"title": "Measure and mark the bracket screw positions.", "effortMinutes": 30},
+        {"title": "Check the marks are level across the full width.", "effortMinutes": 10},
+        {"title": "Drill pilot holes at each mark.", "effortMinutes": 20},
+        {"title": "Fasten the bracket into studs, adding anchors for any hole that misses one.", "effortMinutes": 40},
+        {"title": "Confirm the bracket is level before tightening fully.", "effortMinutes": 15},
+        {"title": "Slide the shelf onto the bracket and secure the set screws.", "effortMinutes": 20},
+        {"title": "Test the shelf with light weight before loading it.", "effortMinutes": 10},
+        {"title": "Style the shelf, keeping heavier items near the wall.", "effortMinutes": 20}
+      ]
+    }
+  ]
+}

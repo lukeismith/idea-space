@@ -1,0 +1,744 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		125A619FD5C5960D91AC08E9 /* Products.storekit in Resources */ = {isa = PBXBuildFile; fileRef = 4F3D5EAC2DE5A4C0EBCFA0B7 /* Products.storekit */; };
+		135F1E5658ABCF65CDC93D03 /* JourneySupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 176C0EABB75C21C1B1AFFDCC /* JourneySupport.swift */; };
+		1CEDB2E186298386E71E3628 /* IdeaSpaceWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 71C0A7B022F1599B3F63AED4 /* IdeaSpaceWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		3BF0E70EA41CD57A001BD53E /* IdeaSpaceApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71BC3DA7220A7009DE9836F0 /* IdeaSpaceApp.swift */; };
+		3D5AA466D14C0F4EEEA145DC /* IdeaSpaceUI in Frameworks */ = {isa = PBXBuildFile; productRef = CC1DE76A101147C8A44A14F7 /* IdeaSpaceUI */; };
+		6A1F65B1CC36D575787C0263 /* NotificationRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50F3F5EF27AD70EB5CD9A6BF /* NotificationRouter.swift */; };
+		81921358CF0C7731270E66E0 /* IdeaSpaceShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 31C86962C7884F5AF686BC99 /* IdeaSpaceShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		87648D07B513E463F99A699E /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D35B98195261C8AE53F860BB /* ShareViewController.swift */; };
+		8D4920C6669A75DB6AE9DD27 /* IdeaSpaceCore in Frameworks */ = {isa = PBXBuildFile; productRef = A4FCDAB386E627F5FBEA3AE6 /* IdeaSpaceCore */; };
+		A05A76D880C7A3D7585E6554 /* JourneyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 505759C1A37149715B9CEE33 /* JourneyTests.swift */; };
+		AE49B900C676F67DD9593177 /* DeepLinkTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F1B1BAD1D04CE270FCD21C3 /* DeepLinkTests.swift */; };
+		BC2AF8E1AECD7E3DF98EC9E2 /* IdeaSpaceCore in Frameworks */ = {isa = PBXBuildFile; productRef = 7A30060FE37EE2046A45EE82 /* IdeaSpaceCore */; };
+		CA9FAF75ABB4B41805234FA5 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 1F886A61A261D8F29A1F6010 /* Assets.xcassets */; };
+		D8D9639E68A3ED1B9DD3951E /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1936348BD6CCCFEB04D2CF53 /* RootView.swift */; };
+		EA4E4DCF220D2C57EB9DEF25 /* IdeaSpaceWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB2B80C03D210BB62359B48A /* IdeaSpaceWidget.swift */; };
+		F062E2E47F8B22F59C851D43 /* IdeaSpaceCore in Frameworks */ = {isa = PBXBuildFile; productRef = 977D432C0F5ED3F83274E539 /* IdeaSpaceCore */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		2AEA24FDAB07CA8AE12DC94B /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = D5A25D1C462AE4D50AB4A405 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 35A427360342B4266E3087E0;
+			remoteInfo = IdeaSpace;
+		};
+		634B31191580A2FA1299A8F8 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = D5A25D1C462AE4D50AB4A405 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B549942D34E7DF42BC5CD486;
+			remoteInfo = IdeaSpaceWidget;
+		};
+		D3B9E8E2B454D5D35E071844 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = D5A25D1C462AE4D50AB4A405 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = DC08CF2412FE22E21D8AD645;
+			remoteInfo = IdeaSpaceShare;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		07CCD188A11885986BD8D387 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				1CEDB2E186298386E71E3628 /* IdeaSpaceWidget.appex in Embed Foundation Extensions */,
+				81921358CF0C7731270E66E0 /* IdeaSpaceShare.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		0F8D831E9C01862B5AFC689F /* IdeaSpaceWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = IdeaSpaceWidget.entitlements; sourceTree = "<group>"; };
+		176C0EABB75C21C1B1AFFDCC /* JourneySupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JourneySupport.swift; sourceTree = "<group>"; };
+		1936348BD6CCCFEB04D2CF53 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+		1F886A61A261D8F29A1F6010 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		217CD676177FF6BD977084EE /* IdeaSpaceUIKit */ = {isa = PBXFileReference; lastKnownFileType = folder; path = IdeaSpaceUIKit; sourceTree = SOURCE_ROOT; };
+		31C86962C7884F5AF686BC99 /* IdeaSpaceShare.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = IdeaSpaceShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		3ECE660D50953DB368729B9B /* IdeaSpace.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = IdeaSpace.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		4F3D5EAC2DE5A4C0EBCFA0B7 /* Products.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = Products.storekit; sourceTree = "<group>"; };
+		505759C1A37149715B9CEE33 /* JourneyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JourneyTests.swift; sourceTree = "<group>"; };
+		50F3F5EF27AD70EB5CD9A6BF /* NotificationRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationRouter.swift; sourceTree = "<group>"; };
+		71BC3DA7220A7009DE9836F0 /* IdeaSpaceApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IdeaSpaceApp.swift; sourceTree = "<group>"; };
+		71C0A7B022F1599B3F63AED4 /* IdeaSpaceWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = IdeaSpaceWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		7332D64E0B16BE25D266B329 /* IdeaSpace.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = IdeaSpace.entitlements; sourceTree = "<group>"; };
+		7E633F77C66BBFB53AAAA321 /* IdeaSpaceShare.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = IdeaSpaceShare.entitlements; sourceTree = "<group>"; };
+		8F1B1BAD1D04CE270FCD21C3 /* DeepLinkTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeepLinkTests.swift; sourceTree = "<group>"; };
+		B321F3EB58E8A30F531D06DF /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		D17CC5F043E9AC839CA28CEB /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		D35B98195261C8AE53F860BB /* ShareViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
+		E25140706307CE8EF4F6E966 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		E96A22A8AE509A265819CDE0 /* IdeaSpaceKit */ = {isa = PBXFileReference; lastKnownFileType = folder; path = IdeaSpaceKit; sourceTree = SOURCE_ROOT; };
+		EC3FEF5694B6C354B914516C /* IdeaSpaceUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = IdeaSpaceUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		FB2B80C03D210BB62359B48A /* IdeaSpaceWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IdeaSpaceWidget.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		2ADCFE5B56F261E1346B2B7E /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F062E2E47F8B22F59C851D43 /* IdeaSpaceCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A0E9E107AF6C422A6C09939C /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BC2AF8E1AECD7E3DF98EC9E2 /* IdeaSpaceCore in Frameworks */,
+				3D5AA466D14C0F4EEEA145DC /* IdeaSpaceUI in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C25643840D085E9ABDF7C5D6 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				8D4920C6669A75DB6AE9DD27 /* IdeaSpaceCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		0509AAFB94E282365A1D5AF3 /* UITests */ = {
+			isa = PBXGroup;
+			children = (
+				8F1B1BAD1D04CE270FCD21C3 /* DeepLinkTests.swift */,
+				176C0EABB75C21C1B1AFFDCC /* JourneySupport.swift */,
+				505759C1A37149715B9CEE33 /* JourneyTests.swift */,
+			);
+			path = UITests;
+			sourceTree = "<group>";
+		};
+		13FD5749D5506DAE6A09D7CD /* App */ = {
+			isa = PBXGroup;
+			children = (
+				1F886A61A261D8F29A1F6010 /* Assets.xcassets */,
+				7332D64E0B16BE25D266B329 /* IdeaSpace.entitlements */,
+				71BC3DA7220A7009DE9836F0 /* IdeaSpaceApp.swift */,
+				E25140706307CE8EF4F6E966 /* Info.plist */,
+				50F3F5EF27AD70EB5CD9A6BF /* NotificationRouter.swift */,
+				4F3D5EAC2DE5A4C0EBCFA0B7 /* Products.storekit */,
+				1936348BD6CCCFEB04D2CF53 /* RootView.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		2D9EA7AC372E5C958BCB5AF5 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				3ECE660D50953DB368729B9B /* IdeaSpace.app */,
+				31C86962C7884F5AF686BC99 /* IdeaSpaceShare.appex */,
+				EC3FEF5694B6C354B914516C /* IdeaSpaceUITests.xctest */,
+				71C0A7B022F1599B3F63AED4 /* IdeaSpaceWidget.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		5E10741BC532C1CE8CEFDE36 /* Widget */ = {
+			isa = PBXGroup;
+			children = (
+				0F8D831E9C01862B5AFC689F /* IdeaSpaceWidget.entitlements */,
+				FB2B80C03D210BB62359B48A /* IdeaSpaceWidget.swift */,
+				D17CC5F043E9AC839CA28CEB /* Info.plist */,
+			);
+			path = Widget;
+			sourceTree = "<group>";
+		};
+		9B5992BE27E3841787001476 = {
+			isa = PBXGroup;
+			children = (
+				13FD5749D5506DAE6A09D7CD /* App */,
+				A42C0D5C5A89343EE410BF91 /* Packages */,
+				D952390C9C9FDBBF7D3AABE0 /* ShareExt */,
+				0509AAFB94E282365A1D5AF3 /* UITests */,
+				5E10741BC532C1CE8CEFDE36 /* Widget */,
+				2D9EA7AC372E5C958BCB5AF5 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		A42C0D5C5A89343EE410BF91 /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				E96A22A8AE509A265819CDE0 /* IdeaSpaceKit */,
+				217CD676177FF6BD977084EE /* IdeaSpaceUIKit */,
+			);
+			name = Packages;
+			sourceTree = "<group>";
+		};
+		D952390C9C9FDBBF7D3AABE0 /* ShareExt */ = {
+			isa = PBXGroup;
+			children = (
+				7E633F77C66BBFB53AAAA321 /* IdeaSpaceShare.entitlements */,
+				B321F3EB58E8A30F531D06DF /* Info.plist */,
+				D35B98195261C8AE53F860BB /* ShareViewController.swift */,
+			);
+			path = ShareExt;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		28DBD92E5D554ADF53EB5A9A /* IdeaSpaceUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B0FB2A7E6C46AF8172E29141 /* Build configuration list for PBXNativeTarget "IdeaSpaceUITests" */;
+			buildPhases = (
+				128CFF406B8200B3BBA5A5A8 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				64D8FD08AC3B3F6B99B6DD38 /* PBXTargetDependency */,
+			);
+			name = IdeaSpaceUITests;
+			packageProductDependencies = (
+			);
+			productName = IdeaSpaceUITests;
+			productReference = EC3FEF5694B6C354B914516C /* IdeaSpaceUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		35A427360342B4266E3087E0 /* IdeaSpace */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 737ECDEE836A83AFDCDF3DAE /* Build configuration list for PBXNativeTarget "IdeaSpace" */;
+			buildPhases = (
+				E0D8A7276DBFAE51EFD4B922 /* Sources */,
+				01D86001D5ACDF6E9E5F2B2F /* Resources */,
+				A0E9E107AF6C422A6C09939C /* Frameworks */,
+				07CCD188A11885986BD8D387 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				F56A5DE2DDD371A06DB3E0D2 /* PBXTargetDependency */,
+				C113F18BFB208B60788702EB /* PBXTargetDependency */,
+			);
+			name = IdeaSpace;
+			packageProductDependencies = (
+				7A30060FE37EE2046A45EE82 /* IdeaSpaceCore */,
+				CC1DE76A101147C8A44A14F7 /* IdeaSpaceUI */,
+			);
+			productName = IdeaSpace;
+			productReference = 3ECE660D50953DB368729B9B /* IdeaSpace.app */;
+			productType = "com.apple.product-type.application";
+		};
+		B549942D34E7DF42BC5CD486 /* IdeaSpaceWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F884E73506046D57779DF1B3 /* Build configuration list for PBXNativeTarget "IdeaSpaceWidget" */;
+			buildPhases = (
+				1F50B50D2EAFC23EF400E9B9 /* Sources */,
+				C25643840D085E9ABDF7C5D6 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = IdeaSpaceWidget;
+			packageProductDependencies = (
+				A4FCDAB386E627F5FBEA3AE6 /* IdeaSpaceCore */,
+			);
+			productName = IdeaSpaceWidget;
+			productReference = 71C0A7B022F1599B3F63AED4 /* IdeaSpaceWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		DC08CF2412FE22E21D8AD645 /* IdeaSpaceShare */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 9811969A9035BCA8A9B1E0AE /* Build configuration list for PBXNativeTarget "IdeaSpaceShare" */;
+			buildPhases = (
+				E31BCD7F641F3F11A3F79224 /* Sources */,
+				2ADCFE5B56F261E1346B2B7E /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = IdeaSpaceShare;
+			packageProductDependencies = (
+				977D432C0F5ED3F83274E539 /* IdeaSpaceCore */,
+			);
+			productName = IdeaSpaceShare;
+			productReference = 31C86962C7884F5AF686BC99 /* IdeaSpaceShare.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		D5A25D1C462AE4D50AB4A405 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					28DBD92E5D554ADF53EB5A9A = {
+						TestTargetID = 35A427360342B4266E3087E0;
+					};
+				};
+			};
+			buildConfigurationList = 897A7490F8367935EF319346 /* Build configuration list for PBXProject "IdeaSpace" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 9B5992BE27E3841787001476;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				42B6B3EEE797B8EB04B9111E /* XCLocalSwiftPackageReference "IdeaSpaceKit" */,
+				CA8217A110899CCDB11B913A /* XCLocalSwiftPackageReference "IdeaSpaceUIKit" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 2D9EA7AC372E5C958BCB5AF5 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				35A427360342B4266E3087E0 /* IdeaSpace */,
+				DC08CF2412FE22E21D8AD645 /* IdeaSpaceShare */,
+				28DBD92E5D554ADF53EB5A9A /* IdeaSpaceUITests */,
+				B549942D34E7DF42BC5CD486 /* IdeaSpaceWidget */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		01D86001D5ACDF6E9E5F2B2F /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CA9FAF75ABB4B41805234FA5 /* Assets.xcassets in Resources */,
+				125A619FD5C5960D91AC08E9 /* Products.storekit in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		128CFF406B8200B3BBA5A5A8 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AE49B900C676F67DD9593177 /* DeepLinkTests.swift in Sources */,
+				135F1E5658ABCF65CDC93D03 /* JourneySupport.swift in Sources */,
+				A05A76D880C7A3D7585E6554 /* JourneyTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		1F50B50D2EAFC23EF400E9B9 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				EA4E4DCF220D2C57EB9DEF25 /* IdeaSpaceWidget.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E0D8A7276DBFAE51EFD4B922 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				3BF0E70EA41CD57A001BD53E /* IdeaSpaceApp.swift in Sources */,
+				6A1F65B1CC36D575787C0263 /* NotificationRouter.swift in Sources */,
+				D8D9639E68A3ED1B9DD3951E /* RootView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E31BCD7F641F3F11A3F79224 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				87648D07B513E463F99A699E /* ShareViewController.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		64D8FD08AC3B3F6B99B6DD38 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 35A427360342B4266E3087E0 /* IdeaSpace */;
+			targetProxy = 2AEA24FDAB07CA8AE12DC94B /* PBXContainerItemProxy */;
+		};
+		C113F18BFB208B60788702EB /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = DC08CF2412FE22E21D8AD645 /* IdeaSpaceShare */;
+			targetProxy = D3B9E8E2B454D5D35E071844 /* PBXContainerItemProxy */;
+		};
+		F56A5DE2DDD371A06DB3E0D2 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B549942D34E7DF42BC5CD486 /* IdeaSpaceWidget */;
+			targetProxy = 634B31191580A2FA1299A8F8 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		12870215B8DDCD8B82EBF79C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = App/IdeaSpace.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				DEVELOPMENT_TEAM = 5QPK7P7D27;
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.lukesmith.ideaspace;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		29D731E903C192232CECD864 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				DEVELOPMENT_TEAM = 5QPK7P7D27;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.lukesmith.ideaspace.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = IdeaSpace;
+			};
+			name = Release;
+		};
+		31B502380256480ECA750467 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = App/IdeaSpace.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				DEVELOPMENT_TEAM = 5QPK7P7D27;
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.lukesmith.ideaspace;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		787AFAB8606019BDA7CAD2B5 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Widget/IdeaSpaceWidget.entitlements;
+				DEVELOPMENT_TEAM = 5QPK7P7D27;
+				INFOPLIST_FILE = Widget/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.lukesmith.ideaspace.widget;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		7C5ABE0EE880F1DE1F1D8B3C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = ShareExt/IdeaSpaceShare.entitlements;
+				DEVELOPMENT_TEAM = 5QPK7P7D27;
+				INFOPLIST_FILE = ShareExt/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.lukesmith.ideaspace.share;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		AF0B72C10C57E551A2C8D1DF /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		BDBB65B9079EF92D913B7A59 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = ShareExt/IdeaSpaceShare.entitlements;
+				DEVELOPMENT_TEAM = 5QPK7P7D27;
+				INFOPLIST_FILE = ShareExt/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.lukesmith.ideaspace.share;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		D3B7AFB15DF8F10F7F895AC3 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Widget/IdeaSpaceWidget.entitlements;
+				DEVELOPMENT_TEAM = 5QPK7P7D27;
+				INFOPLIST_FILE = Widget/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.lukesmith.ideaspace.widget;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		DC3E727059C027A2D3C0C840 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		F2C675A91E6BE27FDD4A6028 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				DEVELOPMENT_TEAM = 5QPK7P7D27;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.lukesmith.ideaspace.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = IdeaSpace;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		737ECDEE836A83AFDCDF3DAE /* Build configuration list for PBXNativeTarget "IdeaSpace" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				12870215B8DDCD8B82EBF79C /* Debug */,
+				31B502380256480ECA750467 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		897A7490F8367935EF319346 /* Build configuration list for PBXProject "IdeaSpace" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				DC3E727059C027A2D3C0C840 /* Debug */,
+				AF0B72C10C57E551A2C8D1DF /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		9811969A9035BCA8A9B1E0AE /* Build configuration list for PBXNativeTarget "IdeaSpaceShare" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BDBB65B9079EF92D913B7A59 /* Debug */,
+				7C5ABE0EE880F1DE1F1D8B3C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		B0FB2A7E6C46AF8172E29141 /* Build configuration list for PBXNativeTarget "IdeaSpaceUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F2C675A91E6BE27FDD4A6028 /* Debug */,
+				29D731E903C192232CECD864 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		F884E73506046D57779DF1B3 /* Build configuration list for PBXNativeTarget "IdeaSpaceWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				787AFAB8606019BDA7CAD2B5 /* Debug */,
+				D3B7AFB15DF8F10F7F895AC3 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		42B6B3EEE797B8EB04B9111E /* XCLocalSwiftPackageReference "IdeaSpaceKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = IdeaSpaceKit;
+		};
+		CA8217A110899CCDB11B913A /* XCLocalSwiftPackageReference "IdeaSpaceUIKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = IdeaSpaceUIKit;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		7A30060FE37EE2046A45EE82 /* IdeaSpaceCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = IdeaSpaceCore;
+		};
+		977D432C0F5ED3F83274E539 /* IdeaSpaceCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = IdeaSpaceCore;
+		};
+		A4FCDAB386E627F5FBEA3AE6 /* IdeaSpaceCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = IdeaSpaceCore;
+		};
+		CC1DE76A101147C8A44A14F7 /* IdeaSpaceUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = IdeaSpaceUI;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = D5A25D1C462AE4D50AB4A405 /* Project object */;
+}
