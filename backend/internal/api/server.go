@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/lukeismith/idea-space/backend/internal/auth"
-	"github.com/lukeismith/idea-space/backend/internal/push"
+	"github.com/lukeismith/idea-space/backend/internal/ratelimit"
 	"github.com/lukeismith/idea-space/backend/internal/store"
 )
 
@@ -22,7 +22,7 @@ type Options struct {
 	Store    *store.Store
 	Sessions *auth.SessionSigner
 	Apple    AppleVerifier
-	Pusher   push.Pusher
+	Limiter  *ratelimit.Limiter
 	Domain   string
 	TeamID   string
 	Logger   *slog.Logger
@@ -33,7 +33,7 @@ type Server struct {
 	store    *store.Store
 	sessions *auth.SessionSigner
 	apple    AppleVerifier
-	pusher   push.Pusher
+	limiter  *ratelimit.Limiter
 	domain   string
 	teamID   string
 	logger   *slog.Logger
@@ -45,7 +45,7 @@ func New(o Options) *Server {
 		store:    o.Store,
 		sessions: o.Sessions,
 		apple:    o.Apple,
-		pusher:   o.Pusher,
+		limiter:  o.Limiter,
 		domain:   o.Domain,
 		teamID:   o.TeamID,
 		logger:   o.Logger,
@@ -57,6 +57,11 @@ func New(o Options) *Server {
 	if s.now == nil {
 		s.now = time.Now
 	}
+	if s.limiter == nil {
+		// A disabled limiter (perMinute <= 0) always allows; keeps the zero
+		// value usable in tests that don't care about throttling.
+		s.limiter = ratelimit.New(0, 0)
+	}
 	return s
 }
 
@@ -66,6 +71,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /.well-known/apple-app-site-association", s.handleAASA)
 	mux.HandleFunc("GET /invite/{code}", s.handleInvitePage)
 	mux.HandleFunc("POST /v1/auth/apple", s.handleAuthApple)
+	mux.HandleFunc("DELETE /v1/me", s.authed(s.handleDeleteMe))
 	mux.HandleFunc("POST /v1/devices", s.authed(s.handleRegisterDevice))
 	mux.HandleFunc("POST /v1/shares", s.authed(s.handleCreateShare))
 	mux.HandleFunc("GET /v1/shares", s.authed(s.handleListShares))
@@ -74,9 +80,13 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("DELETE /v1/shares/{id}", s.authed(s.handleDeleteShare))
 	mux.HandleFunc("PUT /v1/shares/{id}/snapshot", s.authed(s.handlePutSnapshot))
 	mux.HandleFunc("POST /v1/shares/{id}/reactions", s.authed(s.handlePostReaction))
-	return s.recovered(mux)
+	return s.logged(s.recovered(mux))
 }
 
+// authed wraps a handler that needs an authenticated user. It verifies the
+// bearer session token, confirms the account still exists (so a deleted user's
+// token stops working immediately — there is no server-side session table), and
+// applies the per-user rate limit before dispatching.
 func (s *Server) authed(h func(http.ResponseWriter, *http.Request, string)) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		const prefix = "Bearer "
@@ -88,6 +98,19 @@ func (s *Server) authed(h func(http.ResponseWriter, *http.Request, string)) http
 		userID, err := s.sessions.Verify(strings.TrimSpace(header[len(prefix):]))
 		if err != nil {
 			writeError(w, http.StatusUnauthorized, codeUnauthorized, "invalid session token")
+			return
+		}
+		exists, err := s.store.UserExists(userID)
+		if err != nil {
+			s.serverError(w, "check user", err)
+			return
+		}
+		if !exists {
+			writeError(w, http.StatusUnauthorized, codeUnauthorized, "session no longer valid")
+			return
+		}
+		if !s.limiter.Allow(userID) {
+			writeError(w, http.StatusTooManyRequests, codeRateLimited, "too many requests")
 			return
 		}
 		h(w, r, userID)
@@ -106,5 +129,31 @@ func (s *Server) recovered(next http.Handler) http.Handler {
 			}
 		}()
 		next.ServeHTTP(w, r)
+	})
+}
+
+// statusRecorder captures the response status for the access log.
+type statusRecorder struct {
+	http.ResponseWriter
+	status int
+}
+
+func (r *statusRecorder) WriteHeader(code int) {
+	r.status = code
+	r.ResponseWriter.WriteHeader(code)
+}
+
+// logged emits one structured access-log line per request.
+func (s *Server) logged(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		start := s.now()
+		rec := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
+		next.ServeHTTP(rec, r)
+		s.logger.Info("request",
+			"method", r.Method,
+			"path", r.URL.Path,
+			"status", rec.status,
+			"duration_ms", time.Since(start).Milliseconds(),
+		)
 	})
 }

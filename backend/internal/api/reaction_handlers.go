@@ -5,8 +5,6 @@ import (
 	"net/http"
 	"time"
 	"unicode/utf8"
-
-	"github.com/lukeismith/idea-space/backend/internal/push"
 )
 
 const (
@@ -57,21 +55,11 @@ func (s *Server) handlePostReaction(w http.ResponseWriter, r *http.Request, user
 		s.serverError(w, "insert reaction", err)
 		return
 	}
-	devices, err := s.store.DevicesForUser(sh.OwnerID)
-	if err != nil {
-		s.logger.Error("load owner devices", "share", sh.ID, "err", err)
-	} else if len(devices) > 0 {
-		n := push.Notification{
-			Category: "BUDDY_REACTION",
-			Alert:    fmt.Sprintf("Your buddy sent congratulations on %q", sh.Title),
-			Custom: map[string]string{
-				"shareID": sh.ID,
-				"kind":    "congrats",
-			},
-		}
-		if err := s.pusher.Push(r.Context(), toPushDevices(devices), n); err != nil {
-			s.logger.Error("reaction push", "share", sh.ID, "err", err)
-		}
+	// Notify the owner out-of-band via the push worker.
+	custom := map[string]string{"shareID": sh.ID, "kind": "congrats"}
+	alert := fmt.Sprintf("Your buddy sent congratulations on %q", sh.Title)
+	if err := s.store.EnqueuePush(sh.OwnerID, sh.ID, "BUDDY_REACTION", alert, custom, now); err != nil {
+		s.logger.Error("enqueue reaction push", "share", sh.ID, "err", err)
 	}
 	w.WriteHeader(http.StatusCreated)
 }

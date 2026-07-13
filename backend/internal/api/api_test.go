@@ -18,6 +18,7 @@ import (
 
 	"github.com/lukeismith/idea-space/backend/internal/auth"
 	"github.com/lukeismith/idea-space/backend/internal/push"
+	"github.com/lukeismith/idea-space/backend/internal/ratelimit"
 	"github.com/lukeismith/idea-space/backend/internal/store"
 )
 
@@ -68,10 +69,11 @@ type env struct {
 	ts     *httptest.Server
 	store  *store.Store
 	pusher *fakePusher
+	worker *push.Worker
 	apple  *stubApple
 }
 
-func newEnv(t *testing.T) *env {
+func newEnv(t *testing.T, opts ...func(*Options)) *env {
 	t.Helper()
 	st, err := store.Open(filepath.Join(t.TempDir(), "relay.db"))
 	if err != nil {
@@ -80,18 +82,34 @@ func newEnv(t *testing.T) *env {
 	t.Cleanup(func() { st.Close() })
 	pusher := &fakePusher{}
 	apple := &stubApple{subs: map[string]string{}}
-	server := New(Options{
+	o := Options{
 		Store:    st,
 		Sessions: auth.NewSessionSigner([]byte("test-secret"), 30*24*time.Hour),
 		Apple:    apple,
-		Pusher:   pusher,
 		Domain:   testDomain,
 		TeamID:   "TEAMX",
 		Logger:   slog.New(slog.DiscardHandler),
-	})
+	}
+	for _, opt := range opts {
+		opt(&o)
+	}
+	server := New(o)
 	ts := httptest.NewServer(server.Handler())
 	t.Cleanup(ts.Close)
-	return &env{t: t, ts: ts, store: st, pusher: pusher, apple: apple}
+	// The worker shares the store, so draining it delivers whatever the
+	// handlers queued to the fake pusher.
+	worker := push.NewWorker(st, pusher, time.Minute, slog.New(slog.DiscardHandler))
+	return &env{t: t, ts: ts, store: st, pusher: pusher, worker: worker, apple: apple}
+}
+
+// drainPushes runs the push worker once, delivering every queued notification
+// to the fake pusher. Handlers enqueue asynchronously, so tests that assert on
+// pushes call this first.
+func (e *env) drainPushes() {
+	e.t.Helper()
+	if _, err := e.worker.ProcessDue(context.Background(), time.Now()); err != nil {
+		e.t.Fatalf("drain pushes: %v", err)
+	}
 }
 
 func (e *env) do(method, path, token string, body any) *http.Response {
@@ -268,6 +286,7 @@ func TestFullShareLifecycle(t *testing.T) {
 	})
 	resp = e.do("PUT", "/v1/shares/"+created.ShareID+"/snapshot", aliceToken, base)
 	wantStatus(t, resp, http.StatusNoContent)
+	e.drainPushes()
 	if got := e.pusher.all(); len(got) != 0 {
 		t.Fatalf("first snapshot pushed %d notifications, want 0", len(got))
 	}
@@ -282,6 +301,7 @@ func TestFullShareLifecycle(t *testing.T) {
 	})
 	resp = e.do("PUT", "/v1/shares/"+created.ShareID+"/snapshot", aliceToken, done)
 	wantStatus(t, resp, http.StatusNoContent)
+	e.drainPushes()
 	pushes := e.pusher.all()
 	if len(pushes) != 1 {
 		t.Fatalf("got %d pushes, want 1", len(pushes))
@@ -307,6 +327,7 @@ func TestFullShareLifecycle(t *testing.T) {
 	e.pusher.reset()
 	resp = e.do("PUT", "/v1/shares/"+created.ShareID+"/snapshot", aliceToken, done)
 	wantStatus(t, resp, http.StatusNoContent)
+	e.drainPushes()
 	if got := e.pusher.all(); len(got) != 0 {
 		t.Fatalf("unchanged snapshot pushed %d notifications, want 0", len(got))
 	}
@@ -328,6 +349,7 @@ func TestFullShareLifecycle(t *testing.T) {
 		"kind": "congrats", "milestoneID": m1,
 	})
 	wantStatus(t, resp, http.StatusCreated)
+	e.drainPushes()
 	pushes = e.pusher.all()
 	if len(pushes) != 1 {
 		t.Fatalf("got %d pushes, want 1", len(pushes))
@@ -606,5 +628,95 @@ func TestAASA(t *testing.T) {
 func TestHealthz(t *testing.T) {
 	e := newEnv(t)
 	resp := e.do("GET", "/healthz", "", nil)
+	wantStatus(t, resp, http.StatusOK)
+}
+
+func (e *env) count(table string) int {
+	e.t.Helper()
+	var n int
+	if err := e.store.DB().QueryRow("SELECT COUNT(*) FROM " + table).Scan(&n); err != nil {
+		e.t.Fatalf("count %s: %v", table, err)
+	}
+	return n
+}
+
+// Owner deletes their account: the owned share and everything under it vanish,
+// and the owner's session token stops working immediately.
+func TestDeleteMeOwnerCascades(t *testing.T) {
+	e := newEnv(t)
+	aliceToken, _ := e.signup("alice")
+	bobToken, _ := e.signup("bob")
+	e.registerDevice(aliceToken, "a1cef00d")
+	created := e.createShare(aliceToken, store.NewUUID(), "Project")
+	resp := e.do("POST", "/v1/shares/accept", bobToken, map[string]string{"inviteCode": created.InviteCode})
+	wantStatus(t, resp, http.StatusOK)
+
+	resp = e.do("DELETE", "/v1/me", aliceToken, nil)
+	wantStatus(t, resp, http.StatusNoContent)
+
+	// Session invalidated: the deleted account's token no longer authenticates.
+	resp = e.do("GET", "/v1/shares", aliceToken, nil)
+	wantErrorCode(t, resp, http.StatusUnauthorized, "unauthorized")
+
+	// Owner row, her device, the owned share and its invite all cascade away.
+	if n := e.count("users"); n != 1 { // only bob remains
+		t.Fatalf("users = %d, want 1", n)
+	}
+	for _, table := range []string{"devices", "shares", "invites"} {
+		if n := e.count(table); n != 0 {
+			t.Fatalf("%s = %d after owner delete, want 0", table, n)
+		}
+	}
+
+	// Bob is untouched and can still act.
+	resp = e.do("GET", "/v1/shares", bobToken, nil)
+	wantStatus(t, resp, http.StatusOK)
+}
+
+// Buddy deletes their account: the owner keeps the share, but its buddy slot is
+// released (buddyJoined flips back to false).
+func TestDeleteMeBuddyReleasesSlot(t *testing.T) {
+	e := newEnv(t)
+	aliceToken, _ := e.signup("alice")
+	bobToken, _ := e.signup("bob")
+	created := e.createShare(aliceToken, store.NewUUID(), "Project")
+	resp := e.do("POST", "/v1/shares/accept", bobToken, map[string]string{"inviteCode": created.InviteCode})
+	wantStatus(t, resp, http.StatusOK)
+
+	resp = e.do("DELETE", "/v1/me", bobToken, nil)
+	wantStatus(t, resp, http.StatusNoContent)
+
+	// Alice still owns the share, now with no buddy.
+	resp = e.do("GET", "/v1/shares/"+created.ShareID, aliceToken, nil)
+	wantStatus(t, resp, http.StatusOK)
+	detail := decodeInto[struct {
+		Share map[string]any `json:"share"`
+	}](t, resp)
+	if detail.Share["buddyJoined"] != false {
+		t.Fatalf("buddyJoined = %v after buddy delete, want false", detail.Share["buddyJoined"])
+	}
+
+	// Bob's token is dead.
+	resp = e.do("GET", "/v1/shares", bobToken, nil)
+	wantErrorCode(t, resp, http.StatusUnauthorized, "unauthorized")
+}
+
+// The per-user limiter throttles a single account once its burst is spent.
+func TestPerUserRateLimit(t *testing.T) {
+	e := newEnv(t, func(o *Options) {
+		// 1/min sustained, burst of 3: the 4th rapid request is throttled.
+		o.Limiter = ratelimit.New(1, 3)
+	})
+	token, _ := e.signup("alice")
+	for i := 0; i < 3; i++ {
+		resp := e.do("GET", "/v1/shares", token, nil)
+		wantStatus(t, resp, http.StatusOK)
+	}
+	resp := e.do("GET", "/v1/shares", token, nil)
+	wantErrorCode(t, resp, http.StatusTooManyRequests, "rate_limited")
+
+	// A different user has their own bucket and is unaffected.
+	other, _ := e.signup("bob")
+	resp = e.do("GET", "/v1/shares", other, nil)
 	wantStatus(t, resp, http.StatusOK)
 }

@@ -3,8 +3,12 @@ package store
 import (
 	"crypto/rand"
 	"database/sql"
+	"embed"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
+	"sort"
 	"time"
 
 	_ "modernc.org/sqlite"
@@ -18,51 +22,8 @@ var (
 	ErrCodeTaken     = errors.New("store: invite code taken")
 )
 
-var migrations = []string{`
-CREATE TABLE users (
-	id         TEXT PRIMARY KEY,
-	apple_sub  TEXT NOT NULL UNIQUE,
-	created_at TEXT NOT NULL
-);
-CREATE TABLE devices (
-	user_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-	apns_token  TEXT NOT NULL,
-	environment TEXT NOT NULL CHECK (environment IN ('sandbox', 'production')),
-	updated_at  TEXT NOT NULL,
-	PRIMARY KEY (user_id, apns_token)
-);
-CREATE TABLE shares (
-	id         TEXT PRIMARY KEY,
-	owner_id   TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-	buddy_id   TEXT REFERENCES users(id) ON DELETE SET NULL,
-	project_id TEXT NOT NULL,
-	title      TEXT NOT NULL,
-	created_at TEXT NOT NULL
-);
-CREATE INDEX shares_owner ON shares(owner_id);
-CREATE INDEX shares_buddy ON shares(buddy_id);
-CREATE TABLE invites (
-	code       TEXT PRIMARY KEY,
-	share_id   TEXT NOT NULL UNIQUE REFERENCES shares(id) ON DELETE CASCADE,
-	created_at TEXT NOT NULL,
-	expires_at TEXT NOT NULL,
-	used_at    TEXT
-);
-CREATE TABLE snapshots (
-	share_id   TEXT PRIMARY KEY REFERENCES shares(id) ON DELETE CASCADE,
-	body       TEXT NOT NULL,
-	updated_at TEXT NOT NULL
-);
-CREATE TABLE reactions (
-	id           INTEGER PRIMARY KEY,
-	share_id     TEXT NOT NULL REFERENCES shares(id) ON DELETE CASCADE,
-	user_id      TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-	kind         TEXT NOT NULL,
-	milestone_id TEXT,
-	created_at   TEXT NOT NULL
-);
-CREATE INDEX reactions_share_time ON reactions(share_id, created_at);
-`}
+//go:embed migrations/*.sql
+var migrationsFS embed.FS
 
 type Store struct {
 	db *sql.DB
@@ -86,23 +47,42 @@ func Open(path string) (*Store, error) {
 	return &Store{db: db}, nil
 }
 
+// migrate applies embedded migrations/*.sql in lexical order. The applied
+// count is tracked in PRAGMA user_version, so each migration runs exactly once
+// and new files added to the embed.FS advance the schema on the next boot.
 func migrate(db *sql.DB) error {
+	entries, err := fs.ReadDir(migrationsFS, "migrations")
+	if err != nil {
+		return fmt.Errorf("store: read migrations: %w", err)
+	}
+	names := make([]string, 0, len(entries))
+	for _, e := range entries {
+		if !e.IsDir() {
+			names = append(names, e.Name())
+		}
+	}
+	sort.Strings(names)
+
 	var version int
 	if err := db.QueryRow("PRAGMA user_version").Scan(&version); err != nil {
 		return fmt.Errorf("store: read schema version: %w", err)
 	}
-	for i := version; i < len(migrations); i++ {
+	for i := version; i < len(names); i++ {
+		sqlText, err := migrationsFS.ReadFile("migrations/" + names[i])
+		if err != nil {
+			return fmt.Errorf("store: read migration %s: %w", names[i], err)
+		}
 		tx, err := db.Begin()
 		if err != nil {
 			return err
 		}
-		if _, err := tx.Exec(migrations[i]); err != nil {
+		if _, err := tx.Exec(string(sqlText)); err != nil {
 			tx.Rollback()
-			return fmt.Errorf("store: migration %d: %w", i+1, err)
+			return fmt.Errorf("store: migration %s: %w", names[i], err)
 		}
 		if _, err := tx.Exec(fmt.Sprintf("PRAGMA user_version = %d", i+1)); err != nil {
 			tx.Rollback()
-			return fmt.Errorf("store: migration %d: %w", i+1, err)
+			return fmt.Errorf("store: migration %s: %w", names[i], err)
 		}
 		if err := tx.Commit(); err != nil {
 			return err
@@ -398,6 +378,107 @@ func (s *Store) InsertReaction(shareID, userID, kind, milestoneID string, now ti
 	_, err := s.db.Exec(
 		`INSERT INTO reactions (share_id, user_id, kind, milestone_id, created_at) VALUES (?, ?, ?, ?, ?)`,
 		shareID, userID, kind, ms, fmtTime(now),
+	)
+	return err
+}
+
+// UserExists reports whether a user row is still present. The auth middleware
+// calls it on every request so a session token stops working the instant its
+// account is deleted (there is no server-side session table to revoke).
+func (s *Store) UserExists(id string) (bool, error) {
+	var one int
+	err := s.db.QueryRow(`SELECT 1 FROM users WHERE id = ?`, id).Scan(&one)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
+// DeleteUser removes the account and everything reachable from it. Foreign-key
+// cascades (foreign_keys=ON) do the work: devices, owned shares (and their
+// invites, snapshots, reactions), authored reactions, and queued pushes all go;
+// shares the user only *joined* have their buddy slot set to NULL so the owner
+// keeps their project. This is the GDPR erase path for DELETE /v1/me.
+func (s *Store) DeleteUser(id string) error {
+	_, err := s.db.Exec(`DELETE FROM users WHERE id = ?`, id)
+	return err
+}
+
+// OutboxItem is one queued push awaiting delivery by the worker.
+type OutboxItem struct {
+	ID           int64
+	TargetUserID string
+	ShareID      string
+	Category     string
+	Alert        string
+	Custom       map[string]string
+	Attempts     int
+}
+
+// EnqueuePush appends a notification to the durable push queue. Called inside
+// the request that produced the event; delivery happens later in the worker.
+func (s *Store) EnqueuePush(targetUserID, shareID, category, alert string, custom map[string]string, now time.Time) error {
+	encoded, err := json.Marshal(custom)
+	if err != nil {
+		return err
+	}
+	var sid any
+	if shareID != "" {
+		sid = shareID
+	}
+	_, err = s.db.Exec(
+		`INSERT INTO push_outbox
+		   (target_user_id, share_id, category, alert, custom, attempts, next_attempt_at, created_at)
+		 VALUES (?, ?, ?, ?, ?, 0, ?, ?)`,
+		targetUserID, sid, category, alert, string(encoded), fmtTime(now), fmtTime(now),
+	)
+	return err
+}
+
+// DuePushes returns queued items whose next_attempt_at has arrived, oldest
+// first, capped at limit.
+func (s *Store) DuePushes(now time.Time, limit int) ([]OutboxItem, error) {
+	rows, err := s.db.Query(
+		`SELECT id, target_user_id, COALESCE(share_id, ''), category, alert, custom, attempts
+		   FROM push_outbox
+		  WHERE next_attempt_at <= ?
+		  ORDER BY id
+		  LIMIT ?`,
+		fmtTime(now), limit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []OutboxItem
+	for rows.Next() {
+		var it OutboxItem
+		var custom string
+		if err := rows.Scan(&it.ID, &it.TargetUserID, &it.ShareID, &it.Category, &it.Alert, &custom, &it.Attempts); err != nil {
+			return nil, err
+		}
+		if err := json.Unmarshal([]byte(custom), &it.Custom); err != nil {
+			it.Custom = map[string]string{}
+		}
+		items = append(items, it)
+	}
+	return items, rows.Err()
+}
+
+// DeletePush removes a delivered (or abandoned) queue row.
+func (s *Store) DeletePush(id int64) error {
+	_, err := s.db.Exec(`DELETE FROM push_outbox WHERE id = ?`, id)
+	return err
+}
+
+// ReschedulePush bumps the attempt count and defers the next delivery attempt.
+func (s *Store) ReschedulePush(id int64, nextAttemptAt time.Time) error {
+	_, err := s.db.Exec(
+		`UPDATE push_outbox SET attempts = attempts + 1, next_attempt_at = ? WHERE id = ?`,
+		fmtTime(nextAttemptAt), id,
 	)
 	return err
 }

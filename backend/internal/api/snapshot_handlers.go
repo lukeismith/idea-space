@@ -1,14 +1,12 @@
 package api
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"net/http"
 
-	"github.com/lukeismith/idea-space/backend/internal/push"
 	"github.com/lukeismith/idea-space/backend/internal/snapshot"
 	"github.com/lukeismith/idea-space/backend/internal/store"
 )
@@ -67,50 +65,34 @@ func (s *Server) handlePutSnapshot(w http.ResponseWriter, r *http.Request, userI
 		s.serverError(w, "store snapshot", err)
 		return
 	}
-	s.notifyMilestones(r.Context(), sh, snap, snapshot.NewlyCompleted(prev, snap))
+	s.queueMilestones(sh, snap, snapshot.NewlyCompleted(prev, snap))
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func (s *Server) notifyMilestones(ctx context.Context, sh store.Share, snap snapshot.Snapshot, completed []snapshot.Milestone) {
+// queueMilestones enqueues one buddy notification per newly-completed
+// milestone. Delivery (device lookup + APNs) happens later in the push worker,
+// so this never blocks the owner's snapshot upload on Apple.
+func (s *Server) queueMilestones(sh store.Share, snap snapshot.Snapshot, completed []snapshot.Milestone) {
 	if len(completed) == 0 || sh.BuddyID == "" {
-		return
-	}
-	devices, err := s.store.DevicesForUser(sh.BuddyID)
-	if err != nil {
-		s.logger.Error("load buddy devices", "share", sh.ID, "err", err)
-		return
-	}
-	if len(devices) == 0 {
 		return
 	}
 	title := snap.Title
 	if title == "" {
 		title = sh.Title
 	}
+	now := s.now()
 	for _, m := range completed {
 		alert := fmt.Sprintf("%s: milestone %q completed", title, m.Title)
 		if m.Title == "" {
 			alert = fmt.Sprintf("%s: checklist completed", title)
 		}
-		n := push.Notification{
-			Category: "BUDDY_MILESTONE",
-			Alert:    alert,
-			Custom: map[string]string{
-				"shareID":     sh.ID,
-				"kind":        "milestone",
-				"milestoneID": m.ID,
-			},
+		custom := map[string]string{
+			"shareID":     sh.ID,
+			"kind":        "milestone",
+			"milestoneID": m.ID,
 		}
-		if err := s.pusher.Push(ctx, toPushDevices(devices), n); err != nil {
-			s.logger.Error("milestone push", "share", sh.ID, "err", err)
+		if err := s.store.EnqueuePush(sh.BuddyID, sh.ID, "BUDDY_MILESTONE", alert, custom, now); err != nil {
+			s.logger.Error("enqueue milestone push", "share", sh.ID, "err", err)
 		}
 	}
-}
-
-func toPushDevices(devices []store.Device) []push.Device {
-	out := make([]push.Device, len(devices))
-	for i, d := range devices {
-		out[i] = push.Device{Token: d.Token, Environment: d.Environment}
-	}
-	return out
 }

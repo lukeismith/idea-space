@@ -1,6 +1,9 @@
 package config
 
-import "os"
+import (
+	"os"
+	"strconv"
+)
 
 type APNS struct {
 	KeyP8Path string
@@ -20,15 +23,21 @@ type Config struct {
 	DBPath    string
 	JWTSecret string
 	Domain    string
-	APNS      APNS
+	// RatePerMin is the sustained per-user request cap; RateBurst is the
+	// short-term burst allowance on top of it.
+	RatePerMin int
+	RateBurst  int
+	APNS       APNS
 }
 
 func Load() Config {
 	return Config{
-		Addr:      envOr("RELAY_ADDR", ":8080"),
-		DBPath:    envOr("RELAY_DB_PATH", "relay.db"),
-		JWTSecret: os.Getenv("RELAY_JWT_SECRET"),
-		Domain:    envOr("RELAY_DOMAIN", "localhost"),
+		Addr:       envOr("RELAY_ADDR", ":8080"),
+		DBPath:     envOr("RELAY_DB_PATH", "relay.db"),
+		JWTSecret:  os.Getenv("RELAY_JWT_SECRET"),
+		Domain:     envOr("RELAY_DOMAIN", "localhost"),
+		RatePerMin: envInt("RELAY_RATE_PER_MIN", 120),
+		RateBurst:  envInt("RELAY_RATE_BURST", 30),
 		APNS: APNS{
 			KeyP8Path: os.Getenv("APNS_KEY_P8_PATH"),
 			KeyID:     os.Getenv("APNS_KEY_ID"),
@@ -41,6 +50,15 @@ func Load() Config {
 func envOr(key, fallback string) string {
 	if v := os.Getenv(key); v != "" {
 		return v
+	}
+	return fallback
+}
+
+func envInt(key string, fallback int) int {
+	if v := os.Getenv(key); v != "" {
+		if n, err := strconv.Atoi(v); err == nil {
+			return n
+		}
 	}
 	return fallback
 }

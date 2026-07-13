@@ -15,7 +15,16 @@ import (
 	"github.com/lukeismith/idea-space/backend/internal/auth"
 	"github.com/lukeismith/idea-space/backend/internal/config"
 	"github.com/lukeismith/idea-space/backend/internal/push"
+	"github.com/lukeismith/idea-space/backend/internal/ratelimit"
 	"github.com/lukeismith/idea-space/backend/internal/store"
+)
+
+const (
+	// How often the push worker drains the durable queue.
+	pushWorkerInterval = 3 * time.Second
+	// How often idle per-user rate-limit buckets are swept.
+	limiterCleanupInterval = 10 * time.Minute
+	limiterIdleTTL         = 15 * time.Minute
 )
 
 func main() {
@@ -53,11 +62,13 @@ func run(logger *slog.Logger) error {
 		pusher = push.NewLogPusher(logger)
 	}
 
+	limiter := ratelimit.New(cfg.RatePerMin, cfg.RateBurst)
+
 	server := api.New(api.Options{
 		Store:    st,
 		Sessions: auth.NewSessionSigner([]byte(cfg.JWTSecret), 30*24*time.Hour),
 		Apple:    auth.NewAppleVerifier(auth.AppleJWKSURL, auth.AppleIssuer, "com.lukesmith.ideaspace"),
-		Pusher:   pusher,
+		Limiter:  limiter,
 		Domain:   cfg.Domain,
 		TeamID:   cfg.APNS.TeamID,
 		Logger:   logger,
@@ -74,6 +85,13 @@ func run(logger *slog.Logger) error {
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+
+	// Drain the durable push queue out-of-band.
+	worker := push.NewWorker(st, pusher, pushWorkerInterval, logger)
+	go worker.Run(ctx)
+
+	// Keep the per-user rate-limiter's memory bounded.
+	go runLimiterCleanup(ctx, limiter)
 
 	serveErr := make(chan error, 1)
 	go func() {
@@ -93,4 +111,17 @@ func run(logger *slog.Logger) error {
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	return httpServer.Shutdown(shutdownCtx)
+}
+
+func runLimiterCleanup(ctx context.Context, limiter *ratelimit.Limiter) {
+	ticker := time.NewTicker(limiterCleanupInterval)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			limiter.Cleanup(limiterIdleTTL)
+		}
+	}
 }

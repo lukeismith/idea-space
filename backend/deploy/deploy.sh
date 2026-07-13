@@ -2,6 +2,7 @@
 # Build + deploy the idea-space relay to a single arm64 Linux VPS (Hetzner).
 #
 # Usage: DEPLOY_HOST=root@<vps-ip-or-hostname> ./deploy/deploy.sh
+# Arch:  DEPLOY_ARCH=arm64 (default, Hetzner CAX11/Ampere) or amd64 (CX22/Intel).
 #
 # One-time VPS setup (manual, before the first deploy):
 #   1. DNS: A/AAAA records for <domain> AND api.<domain> -> VPS IP.
@@ -28,11 +29,12 @@
 set -euo pipefail
 
 HOST="${DEPLOY_HOST:?set DEPLOY_HOST, e.g. DEPLOY_HOST=root@203.0.113.7}"
+ARCH="${DEPLOY_ARCH:-arm64}"
 cd "$(dirname "$0")/.."
 
-GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o deploy/relay-linux-arm64 ./cmd/relay
+GOOS=linux GOARCH="$ARCH" CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o "deploy/relay-linux-$ARCH" ./cmd/relay
 
-rsync -az deploy/relay-linux-arm64 "$HOST:/usr/local/bin/relay.new"
+rsync -az "deploy/relay-linux-$ARCH" "$HOST:/usr/local/bin/relay.new"
 rsync -az deploy/relay.service deploy/litestream.service "$HOST:/etc/systemd/system/"
 rsync -az deploy/litestream.yml "$HOST:/etc/idea-space/litestream.yml"
 rsync -az deploy/Caddyfile "$HOST:/etc/caddy/Caddyfile"

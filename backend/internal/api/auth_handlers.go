@@ -65,3 +65,18 @@ func (s *Server) handleRegisterDevice(w http.ResponseWriter, r *http.Request, us
 	}
 	w.WriteHeader(http.StatusNoContent)
 }
+
+// handleDeleteMe is the GDPR erase path. Deleting the user row cascades through
+// every table (devices, owned shares and their invites/snapshots/reactions,
+// authored reactions, queued pushes); shares the user only joined keep the
+// owner's data but lose the buddy. Sessions are stateless JWTs, so there is
+// nothing to revoke here — the auth middleware's user-existence check makes the
+// caller's own token stop working the moment this returns.
+func (s *Server) handleDeleteMe(w http.ResponseWriter, r *http.Request, userID string) {
+	if err := s.store.DeleteUser(userID); err != nil {
+		s.serverError(w, "delete user", err)
+		return
+	}
+	s.logger.Info("account deleted", "user", userID)
+	w.WriteHeader(http.StatusNoContent)
+}
