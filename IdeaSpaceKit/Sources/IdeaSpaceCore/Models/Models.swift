@@ -157,15 +157,5 @@ public final class UsageLedger {
     }
 }
 
-public enum SchemaV1: VersionedSchema {
-    public static var versionIdentifier: Schema.Version { .init(1, 0, 0) }
-    public static var models: [any PersistentModel.Type] {
-        [Idea.self, Project.self, PlanNode.self, Material.self,
-         Attachment.self, UserProfile.self, UsageLedger.self]
-    }
-}
-
-public enum IdeaSpaceMigrationPlan: SchemaMigrationPlan {
-    public static var schemas: [any VersionedSchema.Type] { [SchemaV1.self] }
-    public static var stages: [MigrationStage] { [] }
-}
+// Version membership: these classes are SchemaV2's models — see
+// SchemaVersions.swift for the version lineage and migration plan.
