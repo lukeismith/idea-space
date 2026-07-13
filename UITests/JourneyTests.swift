@@ -189,6 +189,9 @@ final class JourneyTests: XCTestCase {
         // Best-effort: tap the first grid cell by screen coordinate. If PHPicker
         // registers the selection it dismisses and the capture sheet shows Save.
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.16, dy: 0.23)).tap()
+        // Let the picker settle before the next AX snapshot — querying while the
+        // out-of-process picker animates has crashed the test runner before.
+        hold(2.0)
         let save = app.buttons["Save"]
         if save.waitForExistence(timeout: 6) {
             snap(app, "08-photo-preview")
