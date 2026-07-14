@@ -67,12 +67,12 @@ targets:
       path: App/IdeaSpace.entitlements
       properties:
         com.apple.security.application-groups: [group.com.lukesmith.ideaspace]
-        # v2 buddy relay (feature-flagged off until the backend is deployed).
-        # Device builds need the paid team configured before these sign.
-        aps-environment: development
-        com.apple.developer.applesignin: [Default]
-        # Universal links for buddy invites (https://idea-space.app/invite/*).
-        com.apple.developer.associated-domains: ["applinks:idea-space.app"]
+        # v2.0 buddy relay needs three MORE entitlements that personal (free)
+        # teams cannot sign — they block every on-device build until the paid
+        # Apple Developer account exists. Restore them WITH that account:
+        #   aps-environment: development
+        #   com.apple.developer.applesignin: [Default]
+        #   com.apple.developer.associated-domains: ["applinks:idea-space.app"]
   IdeaSpaceUITests:
     type: bundle.ui-testing
     platform: iOS
