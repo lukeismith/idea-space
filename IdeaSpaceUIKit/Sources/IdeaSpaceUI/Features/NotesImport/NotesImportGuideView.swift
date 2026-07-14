@@ -37,7 +37,7 @@ struct NotesImportGuideView: View {
             number: 4,
             icon: "tray.and.arrow.down",
             title: "Choose idea-space",
-            detail: "Your note arrives in your Idea Space as a new idea — text, links, and images all come across — ready to triage and promote into a project."
+            detail: "Your note arrives in your Idea Space as a new idea — text, links, and images all come across — ready to triage and plan into a project."
         ),
     ]
 

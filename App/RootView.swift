@@ -101,7 +101,7 @@ struct RootView: View {
     private var mainTabs: some View {
         TabView(selection: $selectedTab) {
             Tab("Today", systemImage: "sun.max", value: AppTab.today) { TodayRootView() }
-            Tab("Ideas", systemImage: "lightbulb", value: AppTab.ideas) { IdeaSpaceRootView() }
+            Tab("Idea Space", systemImage: "lightbulb", value: AppTab.ideas) { IdeaSpaceRootView() }
             Tab("Projects", systemImage: "hammer", value: AppTab.projects) { ProjectsRootView() }
             Tab("Library", systemImage: "books.vertical", value: AppTab.library) { LibraryRootView() }
             Tab("Settings", systemImage: "gearshape", value: AppTab.settings) { SettingsRootView() }

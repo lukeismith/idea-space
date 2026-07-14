@@ -37,17 +37,22 @@ public enum MarkdownExporter {
 
     // MARK: Ideas
 
-    /// Ideas / Someday / Archived groups rendered with source, date, text, and
-    /// transcript. Promoted ideas are omitted (they live as projects).
+    /// Idea Space / Priority / Someday groups (the reworked board sections,
+    /// founder 2026-07-13) rendered with source, date, text, and transcript.
+    /// Promoted ideas are omitted (they live as projects). Legacy `.archived`
+    /// rows fold defensively into Someday — reconciliation flips them on launch,
+    /// so post-migration none should remain, but the export must not drop any.
     public static func markdown(forIdeas ideas: [Idea]) -> String {
         var segments: [String] = ["# Ideas"]
 
-        let groups: [(heading: String, status: IdeaStatus)] = [
-            ("Ideas", .inbox), ("Someday", .someday), ("Archived", .archived),
+        let groups: [(heading: String, statuses: [IdeaStatus])] = [
+            ("Idea Space", [.inbox]),
+            ("Priority", [.priority]),
+            ("Someday", [.someday, .archived]),
         ]
         for group in groups {
             let members = ideas
-                .filter { $0.status == group.status }
+                .filter { group.statuses.contains($0.status) }
                 .sorted(by: ideaOrder)
             guard !members.isEmpty else { continue }
             segments.append("## \(group.heading)")

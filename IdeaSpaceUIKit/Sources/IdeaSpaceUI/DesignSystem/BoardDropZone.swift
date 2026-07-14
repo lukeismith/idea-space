@@ -40,6 +40,9 @@ public struct BoardDropZone: View {
                     style: StrokeStyle(lineWidth: 1.5, dash: [5, 4])
                 )
         )
+        // Soft glow when a card hovers — the only "hot" cue, kept calm. It is a
+        // shadow, not motion, so it stays under Reduce Motion; the scale doesn't.
+        .shadow(color: tint.opacity(isTargeted ? 0.5 : 0), radius: isTargeted ? 16 : 0, y: isTargeted ? 3 : 0)
         .scaleEffect(isTargeted && !reduceMotion ? 1.04 : 1)
         .animation(reduceMotion ? nil : .spring(response: 0.25, dampingFraction: 0.8), value: isTargeted)
     }
@@ -47,10 +50,9 @@ public struct BoardDropZone: View {
 
 #if DEBUG
 #Preview("BoardDropZone") {
-    HStack(spacing: Theme.Spacing.s) {
-        BoardDropZone(title: "Someday", systemImage: "moon.zzz", tint: Theme.accent, isTargeted: false)
-        BoardDropZone(title: "Promote", systemImage: "arrow.up.forward.circle.fill", tint: Theme.success, isTargeted: true)
-        BoardDropZone(title: "Archive", systemImage: "archivebox", tint: Theme.secondaryText, isTargeted: false)
+    VStack(spacing: Theme.Spacing.m) {
+        BoardDropZone(title: "Plan a Project", systemImage: "arrow.up.forward.circle.fill", tint: Theme.success, isTargeted: false)
+        BoardDropZone(title: "Plan a Project", systemImage: "arrow.up.forward.circle.fill", tint: Theme.success, isTargeted: true)
     }
     .padding(Theme.Spacing.m)
     .background(Theme.background)

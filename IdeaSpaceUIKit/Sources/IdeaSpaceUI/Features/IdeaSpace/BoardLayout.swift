@@ -4,23 +4,16 @@ import Foundation
 /// Deterministic geometry for the Idea Space board. Everything here is pure
 /// math keyed off idea UUIDs so placement and rotation are stable across
 /// launches and devices — positions persist in board points via
-/// `Idea.boardX`/`boardY`, and unplaced ideas always compute the same scatter
-/// spot until it is written back.
+/// `Idea.boardX`/`boardY`, and an unplaced idea always computes the same
+/// scatter spot until it is written back. New captures land directly on the
+/// board (there is no shelf): the first render assigns and persists a spot.
 enum BoardLayout {
     static let cardSize = IdeaCard.boardSize
     static let margin: CGFloat = 24
 
-    /// The "New" shelf strip at the top of the canvas (unplaced ideas).
-    static let shelfOrigin = CGPoint(x: 16, y: 12)
-    static let shelfHeight: CGFloat = 176
-    static let shelfInset: CGFloat = 14
-    static let shelfLabelHeight: CGFloat = 24
-    static let shelfSpacing: CGFloat = 12
-    static var shelfBottom: CGFloat { shelfOrigin.y + shelfHeight }
-
-    /// Placed cards never sit above this line (centers), keeping the shelf
-    /// strip visually clear.
-    static var placedMinYCenter: CGFloat { shelfBottom + cardSize.height / 2 + 8 }
+    /// Card centers never sit above this line, keeping a calm top margin under
+    /// the segmented control.
+    static var minYCenter: CGFloat { margin + cardSize.height / 2 }
 
     /// Device-independent scatter field. The canvas can outgrow this once the
     /// user drags cards toward its edges; scatter itself always uses the base
@@ -28,32 +21,17 @@ enum BoardLayout {
     static let baseCanvasSize = CGSize(width: 1400, height: 1500)
     static let cellSize = CGSize(width: 206, height: 168)
 
-    // MARK: - Shelf
-
-    static func shelfSlot(index: Int) -> CGPoint {
-        CGPoint(
-            x: shelfOrigin.x + shelfInset + cardSize.width / 2
-                + CGFloat(index) * (cardSize.width + shelfSpacing),
-            y: shelfOrigin.y + shelfLabelHeight + 10 + cardSize.height / 2
-        )
-    }
-
-    static func shelfWidth(count: Int) -> CGFloat {
-        guard count > 0 else { return 0 }
-        return shelfInset * 2
-            + CGFloat(count) * cardSize.width
-            + CGFloat(count - 1) * shelfSpacing
-    }
-
     // MARK: - Scatter placement
 
-    /// Deterministic scatter for unplaced ideas: each id seeds a cell in a
-    /// loose grid; collisions relax by linear probing so cards never stack.
-    /// Pass ids in a stable order (creation date) — probing consumes cells in
-    /// iteration order.
+    /// Deterministic scatter for unplaced ideas. Cells fill in reading order
+    /// (row-major from the top-left) so the first few cards always land in the
+    /// opening viewport; each id then jitters within its cell for an organic,
+    /// pinned-note feel. Already-placed cards mark their cells as taken so a new
+    /// idea never lands on top of one. Pass ids in a stable order (creation
+    /// date) — cell assignment consumes them in that order.
     static func scatterPlacements(ids: [UUID], occupied: [CGPoint]) -> [UUID: CGPoint] {
         let cols = max(3, Int((baseCanvasSize.width - margin * 2) / cellSize.width))
-        let baseRows = max(3, Int((baseCanvasSize.height - placedMinYCenter - margin) / cellSize.height))
+        let baseRows = max(3, Int((baseCanvasSize.height - minYCenter - margin) / cellSize.height))
         let needed = ids.count + occupied.count
         let rows = max(baseRows, Int((Double(needed) / Double(cols)) * 1.7) + 2)
         let cellCount = cols * rows
@@ -61,25 +39,23 @@ enum BoardLayout {
         var taken = Set<Int>()
         for point in occupied {
             let col = min(max(Int((point.x - margin) / cellSize.width), 0), cols - 1)
-            let row = min(max(Int((point.y - placedMinYCenter) / cellSize.height), 0), rows - 1)
+            let row = min(max(Int((point.y - minYCenter) / cellSize.height), 0), rows - 1)
             taken.insert(row * cols + col)
         }
 
         var placements: [UUID: CGPoint] = [:]
+        var nextCell = 0
         for id in ids {
-            var rng = SeededGenerator(seed: seed(for: id))
-            var cell = Int(rng.next() % UInt64(cellCount))
-            var probes = 0
-            while taken.contains(cell), probes < cellCount {
-                cell = (cell + 1) % cellCount
-                probes += 1
-            }
+            while nextCell < cellCount, taken.contains(nextCell) { nextCell += 1 }
+            let cell = nextCell < cellCount ? nextCell : cellCount - 1
             taken.insert(cell)
+            nextCell += 1
             let col = cell % cols
             let row = cell / cols
+            var rng = SeededGenerator(seed: seed(for: id))
             placements[id] = CGPoint(
-                x: margin + cellSize.width * (CGFloat(col) + 0.5) + rng.unit(in: -16...16),
-                y: placedMinYCenter + cellSize.height * (CGFloat(row) + 0.5) + rng.unit(in: -12...12)
+                x: margin + cellSize.width * (CGFloat(col) + 0.5) + rng.unit(in: -14...14),
+                y: minYCenter + cellSize.height * (CGFloat(row) + 0.5) + rng.unit(in: -10...10)
             )
         }
         return placements
@@ -94,10 +70,9 @@ enum BoardLayout {
 
     // MARK: - Canvas extent
 
-    static func canvasSize(positions: [CGPoint], shelfCount: Int, viewport: CGSize) -> CGSize {
+    static func canvasSize(positions: [CGPoint], viewport: CGSize) -> CGSize {
         var width = max(baseCanvasSize.width, viewport.width)
         var height = max(baseCanvasSize.height, viewport.height)
-        width = max(width, shelfOrigin.x + shelfWidth(count: shelfCount) + margin)
         for point in positions {
             width = max(width, point.x + cardSize.width / 2 + margin * 3)
             height = max(height, point.y + cardSize.height / 2 + margin * 3)
@@ -108,7 +83,7 @@ enum BoardLayout {
     static func clampedPosition(_ point: CGPoint, in canvas: CGSize) -> CGPoint {
         CGPoint(
             x: min(max(point.x, margin + cardSize.width / 2), canvas.width - margin / 2 - cardSize.width / 2),
-            y: min(max(point.y, placedMinYCenter), canvas.height - margin / 2 - cardSize.height / 2)
+            y: min(max(point.y, minYCenter), canvas.height - margin / 2 - cardSize.height / 2)
         )
     }
 

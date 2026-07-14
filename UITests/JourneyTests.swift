@@ -1,9 +1,10 @@
 import XCTest
 
-/// End-to-end journey suite, updated for v2: the Idea Space cork-board (tab
-/// "Ideas", title "Idea Space"), human-first manual planning, two-phase AI
-/// drafting (assessment → optional clarifying questions → generation), the AI
-/// assistance master toggle, and the rewritten Notes-import guide. Drives the
+/// End-to-end journey suite, updated for v2: the Idea Space cork-boards (tab
+/// "Idea Space", no page title — three segments: Idea Space / Priority /
+/// Someday), human-first manual planning, two-phase AI drafting (assessment →
+/// optional clarifying questions → generation), the AI assistance master
+/// toggle, and the rewritten Notes-import guide. Drives the
 /// real app on the simulator and captures a screenshot at every meaningful
 /// screen, attached with stable `NN-name` names and exported from the
 /// .xcresult bundle.
@@ -95,17 +96,17 @@ final class JourneyTests: XCTestCase {
         card.tapIfExists(timeout: 6)
     }
 
-    // MARK: Seed the board before capturing
+    // MARK: Visit the empty board before capturing
 
-    /// Visit the Idea Space once BEFORE any ideas exist. The board's one-time
-    /// seeding scatters pre-existing ideas across a 1400×1500 canvas — often
-    /// outside the initial viewport. Seeding an EMPTY board instead means every
-    /// idea captured afterwards lands on the "New" shelf at the canvas origin:
-    /// always visible, always hittable, and it showcases the v2 shelf.
+    /// Visit the Idea Space once before any ideas exist — confirms the empty
+    /// board renders and lets its onAppear run (archived→Someday reconcile +
+    /// first layout). New captures then land directly on the board (no shelf),
+    /// scattered oldest-first from the top-left, so they sit in the opening
+    /// viewport and stay hittable.
     @MainActor private func seedIdeaSpace(_ app: XCUIApplication) {
-        goToTab(app, "Ideas")
-        XCTAssertTrue(app.navigationBars["Idea Space"].waitForExistence(timeout: 8), "Idea Space did not appear")
-        hold(1.0) // let onAppear mark the board as seeded
+        goToTab(app, "Idea Space")
+        XCTAssertTrue(app.segmentedControls.firstMatch.waitForExistence(timeout: 8), "Idea Space did not appear")
+        hold(0.6) // let onAppear run the first layout
         goToTab(app, "Today")
     }
 
@@ -214,19 +215,18 @@ final class JourneyTests: XCTestCase {
     // MARK: 5. Idea Space board + list mode
 
     @MainActor private func ideasBoard(_ app: XCUIApplication) {
-        goToTab(app, "Ideas")
-        XCTAssertTrue(app.navigationBars["Idea Space"].waitForExistence(timeout: 8), "Idea Space did not appear")
+        goToTab(app, "Idea Space")
+        XCTAssertTrue(app.segmentedControls.firstMatch.waitForExistence(timeout: 8), "Idea Space did not appear")
 
-        // The text and voice ideas should be on the shelf (photo joins them if
-        // PHPicker selection registered). Two is the healthy count; one is the
+        // The text and voice ideas land directly on the board (photo joins them
+        // if PHPicker selection registered). Two is the healthy count; one is the
         // hard floor (voice recording can fail to engage on a cold simulator).
         let cards = boardCards(app)
         _ = waitForCount(cards, atLeast: 2, timeout: 10)
         XCTAssertTrue(cards.count >= 1, "No idea cards on the board")
 
-        // Best-effort board drag: pull the newest shelf card onto the open
-        // cork-board (mid-screen — clear of the bottom triage drop zones).
-        // Also shifts remaining shelf cards left, keeping them hittable.
+        // Best-effort board drag: pull the first card across the open cork-board
+        // (mid-screen — clear of the single bottom "Plan a Project" drop zone).
         let dragCard = cards.element(boundBy: 0)
         if dragCard.exists && dragCard.isHittable {
             let start = dragCard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
@@ -261,31 +261,31 @@ final class JourneyTests: XCTestCase {
 
     @MainActor private func ideaDetail(_ app: XCUIApplication) {
         // Primary: tap the garden-bed card on the board (cards expose custom
-        // a11y actions Open/Promote/Someday/Archive, but XCUITest cannot invoke
-        // custom actions — the tap routes to the same Open).
+        // a11y actions Open / Plan a Project / Move to … / Delete, but XCUITest
+        // cannot invoke custom actions — the tap routes to the same Open).
         let gardenCard = boardCards(app)
             .matching(NSPredicate(format: "label CONTAINS[c] %@", "garden")).firstMatch
         if gardenCard.waitForExistence(timeout: 5) && gardenCard.isHittable {
             gardenCard.tap()
         }
-        if !app.buttons["Promote"].waitForExistence(timeout: 6) {
+        if !app.buttons["Plan a Project"].waitForExistence(timeout: 6) {
             // Fallback: the card was outside the viewport — open via list mode.
             let listToggle = app.buttons["Switch to list view"]
             if listToggle.waitForExistence(timeout: 3) { listToggle.tap() }
             XCTAssertTrue(tapCellContaining(app, "raised garden bed"), "Text idea not reachable via board or list")
         }
-        // Idea detail — the Promote action is the anchor.
-        XCTAssertTrue(app.buttons["Promote"].waitForExistence(timeout: 8), "Idea detail did not open")
+        // Idea detail — the Plan a Project action is the anchor.
+        XCTAssertTrue(app.buttons["Plan a Project"].waitForExistence(timeout: 8), "Idea detail did not open")
         // Give AI suggestion chips time to resolve (on-device inference). If the
         // model yields nothing the section stays hidden — a valid quiet fallback.
         hold(5.0)
         snap(app, "11-idea-detail")
     }
 
-    // MARK: 7. Promote → manual plan (human-first composer)
+    // MARK: 7. Plan a Project → manual plan (human-first composer)
 
     @MainActor private func promoteAndManualPlan(_ app: XCUIApplication) {
-        app.buttons["Promote"].tapWhenReady()
+        app.buttons["Plan a Project"].tapWhenReady()
 
         // v2 empty-plan surface: inline composer, template + AI as secondary.
         let stepField = app.textFields["plan.addStepField"]
@@ -503,7 +503,7 @@ final class JourneyTests: XCTestCase {
         // board mounts the inbox ad slot along its bottom edge).
         goToTab(app, "Settings")
         setTierOverride(app, "Basic")
-        goToTab(app, "Ideas")
+        goToTab(app, "Idea Space")
         if !adBanner(app).waitForExistence(timeout: 8) {
             // The project list always mounts the ad slot even when empty.
             goToTab(app, "Projects")
@@ -532,7 +532,7 @@ final class JourneyTests: XCTestCase {
         // Switch to Pro; the banner should be gone.
         goToTab(app, "Settings")
         setTierOverride(app, "Pro")
-        goToTab(app, "Ideas")
+        goToTab(app, "Idea Space")
         hold(1.0)
         XCTAssertFalse(adBanner(app).waitForExistence(timeout: 3), "House ad still visible on Pro tier")
         snap(app, "28-pro-no-ad")

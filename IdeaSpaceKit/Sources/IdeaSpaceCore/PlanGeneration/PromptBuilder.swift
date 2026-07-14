@@ -29,14 +29,28 @@ public enum PromptBuilder {
     }
 
     /// Phase-1 assessment prompt (v2 plan §W2). Judges ONLY whether the context
-    /// suffices — it must never start planning, and doubt resolves to sufficient
-    /// because the user can always just draft.
+    /// suffices — it must never start planning. Doubt still resolves to
+    /// sufficient (the user can always just draft), but the rubric makes one
+    /// case unconditional: a bare title carries nothing to plan from.
     public static func assessmentPrompt(for idea: IdeaContext) -> String {
         """
         Judge ONLY whether the project description below contains enough concrete facts to write a well-thought-out, executable plan. Do not write the plan.
-        - If it is enough, mark it sufficient with no questions.
-        - When in doubt, mark it sufficient — the user can always just draft.
-        - Only when a plan would have to guess at essentials, ask up to 3 short questions, each requesting one specific missing fact (a dimension, budget, deadline, quantity, or the current state of the thing). Never ask a generic question like "tell me more".
+        Rubric:
+        - A bare or short title with no body, measurements, or materials (for example "Paint the door" or "fix the shelf") is ALWAYS insufficient — a plan would have to guess at its size, the surface, and the materials. Mark it insufficient and ask questions.
+        - Otherwise, if it carries real detail — dimensions, quantities, materials, the current state of the thing, a budget, or a deadline — mark it sufficient. When in doubt, mark it sufficient; the user can always just draft.
+        - When insufficient, ask 1 to 3 short questions, each requesting ONE specific missing fact (a dimension, budget, deadline, quantity, surface or material, or the current state of the thing) and answerable in a few words. Never ask a generic question like "tell me more".
+        Project:
+        \(summary(of: idea))
+        """
+    }
+
+    /// Forced-question prompt: used ONLY after `PlanContextGate` has already
+    /// ruled the idea too sparse to plan. The model does not re-judge
+    /// sufficiency here — it only produces the most useful concrete questions.
+    public static func clarificationPrompt(for idea: IdeaContext) -> String {
+        """
+        This project description is too sparse to plan from — it is little more than a title.
+        Ask 1 to 3 short questions whose answers would most improve the plan. Each must request one specific missing fact: the rough size or scope, the surface or materials involved, or a constraint like budget or deadline. Each must be answerable in a few words. Never ask a generic question like "tell me more".
         Project:
         \(summary(of: idea))
         """

@@ -13,13 +13,12 @@ struct LinkEnrichmentCandidateTests {
     private let bareNoteLink = "https://www.icloud.com/notes/09fJ3xkc#Deck_project"
     private let bareNormalLink = "https://example.com/article"
 
-    @Test("Untitled shared bare NOTE links in inbox or someday are candidates")
-    func candidates() {
+    @Test("Untitled shared bare NOTE links in any triage lane are candidates", arguments: [
+        IdeaStatus.inbox, .priority, .someday,
+    ])
+    func candidates(status: IdeaStatus) {
         #expect(LinkEnrichmentService.isEnrichmentCandidate(
-            source: .share, status: .inbox, title: nil, bodyPlainText: bareNoteLink
-        ))
-        #expect(LinkEnrichmentService.isEnrichmentCandidate(
-            source: .share, status: .someday, title: nil, bodyPlainText: bareNoteLink
+            source: .share, status: status, title: nil, bodyPlainText: bareNoteLink
         ))
     }
 

@@ -96,9 +96,8 @@ public struct DesignSystemGallery: View {
             .frame(height: IdeaCard.boardSize.height + 48)
             .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.large, style: .continuous))
             HStack(spacing: Theme.Spacing.s) {
-                BoardDropZone(title: "Someday", systemImage: "moon.zzz", tint: Theme.accent, isTargeted: false)
-                BoardDropZone(title: "Promote", systemImage: "arrow.up.forward.circle.fill", tint: Theme.success, isTargeted: true)
-                BoardDropZone(title: "Archive", systemImage: "archivebox", tint: Theme.secondaryText, isTargeted: false)
+                BoardDropZone(title: "Plan a Project", systemImage: "arrow.up.forward.circle.fill", tint: Theme.success, isTargeted: false)
+                BoardDropZone(title: "Plan a Project", systemImage: "arrow.up.forward.circle.fill", tint: Theme.success, isTargeted: true)
             }
             .frame(height: 64)
         }

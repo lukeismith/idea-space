@@ -129,6 +129,30 @@ struct PromptBuilderTests {
         #expect(lowered.contains("tell me more"))
     }
 
+    @Test("Assessment prompt carries the explicit bare-title rubric")
+    func assessmentPromptRubric() {
+        let lowered = PromptBuilder.assessmentPrompt(for: context()).lowercased()
+        // A bare/short title with no body/measurements/materials is ALWAYS insufficient.
+        #expect(lowered.contains("rubric"))
+        #expect(lowered.contains("always insufficient"))
+        #expect(lowered.contains("bare or short title"))
+        #expect(lowered.contains("answerable in a few words") || lowered.contains("in a few words"))
+    }
+
+    @Test("Clarification prompt asks for concrete, few-words questions and never re-judges")
+    func clarificationPrompt() {
+        let prompt = PromptBuilder.clarificationPrompt(for: context())
+        let lowered = prompt.lowercased()
+        #expect(prompt.contains("Paint the bedroom wall"))
+        #expect(lowered.contains("too sparse"))
+        #expect(lowered.contains("1 to 3"))
+        #expect(lowered.contains("size") || lowered.contains("scope"))
+        #expect(lowered.contains("material"))
+        #expect(lowered.contains("budget") || lowered.contains("deadline"))
+        #expect(lowered.contains("in a few words"))
+        #expect(lowered.contains("tell me more"))
+    }
+
     @Test("Transcript and photo caption are folded into the prompt summary")
     func summaryIncludesAllSources() {
         let idea = IdeaContext(

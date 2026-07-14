@@ -74,7 +74,7 @@ public struct EmptyState: View {
     EmptyState(
         icon: "hammer",
         title: "No active projects",
-        message: "Promote an idea from your Idea Space to start a project."
+        message: "Plan a project from an idea in your Idea Space."
     )
 }
 #endif

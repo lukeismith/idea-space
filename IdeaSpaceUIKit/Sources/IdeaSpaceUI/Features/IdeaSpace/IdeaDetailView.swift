@@ -5,8 +5,8 @@ import IdeaSpaceCore
 /// The full triage surface for one idea (design §4, §5.3). Renders rich body,
 /// voice transcript, photo, and tags; offers confirm/dismiss AI suggestion
 /// chips (never auto-applied, hidden entirely when AI assistance is switched
-/// off); and carries the same Promote / Someday / Archive actions as the Idea
-/// Space cards and rows.
+/// off); and carries the same Plan a Project and move-between-boards actions as
+/// the Idea Space cards and rows.
 struct IdeaDetailView: View {
     let idea: Idea
     @Binding var path: NavigationPath
@@ -157,12 +157,12 @@ struct IdeaDetailView: View {
         }
     }
 
-    /// A promoted idea lives on as its project — the stale detail view (reached
-    /// by popping back after a promote) must not offer Someday/Archive, which
-    /// would strand a project-bearing idea back in the triage lists.
+    /// A planned idea lives on as its project — the stale detail view (reached
+    /// by popping back after planning a project) must not offer board moves,
+    /// which would strand a project-bearing idea back in the triage lists.
     @ViewBuilder private var triageBar: some View {
         if idea.status == .promoted {
-            Button(action: promote) {
+            Button(action: planProject) {
                 Label("Open project", systemImage: "arrow.up.forward.circle.fill")
                     .font(Theme.Font.headline)
                     .frame(maxWidth: .infinity)
@@ -174,16 +174,14 @@ struct IdeaDetailView: View {
             .background(.bar)
         } else {
             HStack(spacing: Theme.Spacing.s) {
-                triageButton("Someday", "moon.zzz") {
-                    InboxTriage.move(idea, to: .someday, destination: "someday", env: env, context: modelContext)
-                    dismiss()
+                ForEach(InboxTriage.otherBoards(for: idea.status), id: \.self) { dest in
+                    triageButton(InboxTriage.boardTitle(for: dest), InboxTriage.moveIcon(for: dest), moveLabel: "Move to " + InboxTriage.boardTitle(for: dest)) {
+                        InboxTriage.move(idea, to: dest, destination: dest.rawValue, env: env, context: modelContext)
+                        dismiss()
+                    }
                 }
-                triageButton("Archive", "archivebox") {
-                    InboxTriage.move(idea, to: .archived, destination: "archive", env: env, context: modelContext)
-                    dismiss()
-                }
-                Button(action: promote) {
-                    Label("Promote", systemImage: "arrow.up.forward.circle.fill")
+                Button(action: planProject) {
+                    Label("Plan a Project", systemImage: "arrow.up.forward.circle.fill")
                         .font(Theme.Font.headline)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, Theme.Spacing.xs)
@@ -196,7 +194,7 @@ struct IdeaDetailView: View {
         }
     }
 
-    private func triageButton(_ title: String, _ icon: String, action: @escaping () -> Void) -> some View {
+    private func triageButton(_ title: String, _ icon: String, moveLabel: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Label(title, systemImage: icon)
                 .font(Theme.Font.callout)
@@ -205,11 +203,12 @@ struct IdeaDetailView: View {
         }
         .buttonStyle(.bordered)
         .tint(Theme.secondaryText)
+        .accessibilityLabel(moveLabel)
     }
 
     // MARK: - Actions
 
-    private func promote() {
+    private func planProject() {
         switch InboxTriage.promote(idea, env: env, context: modelContext) {
         case .promoted(let project): path.append(project)
         case .capped: showPaywall = true

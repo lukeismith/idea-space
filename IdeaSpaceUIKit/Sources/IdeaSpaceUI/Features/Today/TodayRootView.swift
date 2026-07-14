@@ -91,7 +91,7 @@ public struct TodayRootView: View {
         EmptyState(
             icon: "lightbulb",
             title: "Nothing on today",
-            message: "Capture an idea with the + button, or start one from the Library. Once you promote an idea into a project, its next step shows up here every morning."
+            message: "Capture an idea with the + button, or start one from the Library. Once you plan a project from an idea, its next step shows up here every morning."
         )
         .padding(.top, Theme.Spacing.xl)
     }

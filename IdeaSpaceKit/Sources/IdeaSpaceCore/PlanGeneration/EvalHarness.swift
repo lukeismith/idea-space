@@ -32,8 +32,11 @@ public enum EvalFixtures {
     ]
 
     /// Assessment eval (v2 plan §W2): sparse captures a good assessor should
-    /// question — each is missing the facts a plan would have to guess at.
+    /// question — each is missing the facts a plan would have to guess at. The
+    /// first is the founder repro: a title-only idea that drew no questions
+    /// on device until PlanContextGate forced them.
     public static let sparseAssessmentIdeas: [String] = [
+        "Paint the door",
         "fix the thing in the garage",
         "make the backyard nicer somehow",
         "build some kind of storage for the kids' stuff",

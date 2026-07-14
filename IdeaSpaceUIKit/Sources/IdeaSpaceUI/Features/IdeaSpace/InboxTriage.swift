@@ -35,15 +35,49 @@ enum InboxTriage {
         return .promoted(project)
     }
 
-    /// Moves an idea to a new status. `destination` is the analytics label
-    /// ("someday"/"archive"); pass nil for a silent restore to the inbox.
+    /// Moves an idea between the three boards (Idea Space / Priority / Someday).
+    /// Clearing the persisted position lets the idea re-scatter fresh on its new
+    /// board — a single stored point can't be right for two boards at once, so a
+    /// move always starts the card over. `destination` is the analytics label
+    /// (the status raw value); pass nil to move silently.
     static func move(_ idea: Idea, to status: IdeaStatus, destination: String?, env: AppEnvironment, context: ModelContext) {
         idea.status = status
+        idea.boardX = nil
+        idea.boardY = nil
         try? context.save()
         if let destination {
             env.analytics.track(.ideaTriaged(destination: destination))
         }
         Haptics.tick()
+    }
+
+    /// The three board destinations other than `status`, in a stable display
+    /// order — powers "Move to …" context menus, swipe actions, and VoiceOver
+    /// custom actions with full verb parity across boards.
+    static func otherBoards(for status: IdeaStatus) -> [IdeaStatus] {
+        let boards: [IdeaStatus] = [.inbox, .priority, .someday]
+        let current = boards.contains(status) ? status : .someday
+        return boards.filter { $0 != current }
+    }
+
+    /// User-facing name of a board (the segment label an idea lives under).
+    static func boardTitle(for status: IdeaStatus) -> String {
+        switch status {
+        case .inbox: "Idea Space"
+        case .priority: "Priority"
+        case .someday: "Someday"
+        case .promoted, .archived: "Idea Space"
+        }
+    }
+
+    /// SF Symbol for a "Move to <board>" action.
+    static func moveIcon(for status: IdeaStatus) -> String {
+        switch status {
+        case .inbox: "tray"
+        case .priority: "flag"
+        case .someday: "moon.zzz"
+        case .promoted, .archived: "tray"
+        }
     }
 
     static func deleteForever(_ idea: Idea, context: ModelContext) {

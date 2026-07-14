@@ -2,28 +2,28 @@ import SwiftData
 import SwiftUI
 import IdeaSpaceCore
 
-/// The Idea Space board: a two-axis corkboard canvas of draggable idea cards
-/// (v2 plan §W4). Positions live in `Idea.boardX`/`boardY` and are written on
-/// drag END only. Unplaced ideas either scatter deterministically on the
-/// board's first-ever layout (pre-existing ideas) or wait on the "New" shelf
-/// strip until dragged out (boardX == nil is shelf membership). Dragging
-/// reveals edge drop zones that route through the shared `InboxTriage`
-/// plumbing; context menus and VoiceOver custom actions carry the same verbs.
+/// One Idea Space board: a two-axis corkboard canvas of draggable idea cards
+/// (v2 plan §W4). Each of the three segments (Idea Space, Priority, Someday)
+/// renders its own board with identical mechanics. Positions live in
+/// `Idea.boardX`/`boardY` and are written on drag END; an idea with no position
+/// (a fresh capture, or one just moved from another board) is scattered
+/// deterministically and persisted at first render, so it lands directly on the
+/// board — there is no shelf. Dragging a card onto the single bottom zone plans
+/// a project; moving between boards happens through the card's context menu and
+/// VoiceOver custom actions, which carry the full "Move to …" verb set.
 struct IdeaBoardView: View {
     let ideas: [Idea]
+    /// The board this view represents — drives which "Move to …" verbs a card
+    /// offers (the two boards other than this one).
+    let status: IdeaStatus
     let onOpen: (Idea) -> Void
-    let onPromote: (Idea) -> Void
-    let onSomeday: (Idea) -> Void
-    let onArchive: (Idea) -> Void
+    let onPlanProject: (Idea) -> Void
+    let onMove: (Idea, IdeaStatus) -> Void
+    let onDelete: (Idea) -> Void
     let onCapture: () -> Void
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    /// One-time migration: the first board layout scatters every idea that
-    /// predates the board. Afterwards, a nil position means "new — on the
-    /// shelf".
-    @AppStorage("ideaspace.board.seeded") private var boardSeeded = false
 
     @State private var drag: DragState?
 
@@ -33,42 +33,13 @@ struct IdeaBoardView: View {
         let id: UUID
         var translation: CGSize = .zero
         var location: CGPoint = .zero
-        var zone: TriageZone?
-    }
-
-    private enum TriageZone: CaseIterable {
-        case someday, promote, archive
-
-        var title: String {
-            switch self {
-            case .someday: "Someday"
-            case .promote: "Promote"
-            case .archive: "Archive"
-            }
-        }
-
-        var icon: String {
-            switch self {
-            case .someday: "moon.zzz"
-            case .promote: "arrow.up.forward.circle.fill"
-            case .archive: "archivebox"
-            }
-        }
-
-        var tint: Color {
-            switch self {
-            case .someday: Theme.accent
-            case .promote: Theme.success
-            case .archive: Theme.secondaryText
-            }
-        }
+        var overPlanZone: Bool = false
     }
 
     private struct CardPlacement: Identifiable {
         let idea: Idea
         let id: UUID
         let position: CGPoint
-        let onShelf: Bool
         let z: Double
     }
 
@@ -76,20 +47,15 @@ struct IdeaBoardView: View {
         GeometryReader { geo in
             let scatter = pendingScatter()
             let cards = cardPlacements(scatter: scatter)
-            let shelfCount = cards.count(where: \.onShelf)
-            let canvas = BoardLayout.canvasSize(
-                positions: cards.filter { !$0.onShelf }.map(\.position),
-                shelfCount: shelfCount,
-                viewport: geo.size
-            )
+            let canvas = BoardLayout.canvasSize(positions: cards.map(\.position), viewport: geo.size)
 
             ZStack {
                 if ideas.isEmpty {
                     emptyBoard
                 } else {
-                    boardCanvas(cards: cards, shelfCount: shelfCount, canvas: canvas, viewport: geo.size)
+                    boardCanvas(cards: cards, canvas: canvas, viewport: geo.size)
                 }
-                dropZones(in: geo.size)
+                dropZone
             }
             .coordinateSpace(name: Self.coordinateSpace)
         }
@@ -99,23 +65,22 @@ struct IdeaBoardView: View {
                 .padding(.horizontal, Theme.Spacing.m)
                 .padding(.bottom, Theme.Spacing.xs)
         }
-        .onAppear(perform: seedIfNeeded)
+        // Assign + persist a spot for any unplaced idea on first render and on
+        // every change to the visible set (a new capture, or a move onto this
+        // board). Deterministic, so the frame that renders matches what persists.
+        .onChange(of: ideas.map(\.id), initial: true) { _, _ in placeUnplaced() }
     }
 
     // MARK: - Canvas
 
     private func boardCanvas(
         cards: [CardPlacement],
-        shelfCount: Int,
         canvas: CGSize,
         viewport: CGSize
     ) -> some View {
         ScrollView([.horizontal, .vertical], showsIndicators: false) {
             ZStack(alignment: .topLeading) {
                 BoardBackdrop()
-                if shelfCount > 0 {
-                    shelfStrip(count: shelfCount)
-                }
                 ForEach(cards) { placement in
                     card(placement, canvas: canvas, viewport: viewport)
                 }
@@ -133,6 +98,7 @@ struct IdeaBoardView: View {
                 y: placement.position.y + (drag?.translation.height ?? 0)
             )
             : placement.position
+        let others = InboxTriage.otherBoards(for: status)
 
         return IdeaCard(
             content: cardContent(for: idea),
@@ -145,9 +111,13 @@ struct IdeaBoardView: View {
         .onTapGesture { onOpen(idea) }
         .contextMenu {
             Button { onOpen(idea) } label: { Label("Open", systemImage: "arrow.up.right.square") }
-            Button { onPromote(idea) } label: { Label("Promote", systemImage: "arrow.up.forward.circle.fill") }
-            Button { onSomeday(idea) } label: { Label("Someday", systemImage: "moon.zzz") }
-            Button { onArchive(idea) } label: { Label("Archive", systemImage: "archivebox") }
+            Button { onPlanProject(idea) } label: { Label("Plan a Project", systemImage: "arrow.up.forward.circle.fill") }
+            ForEach(others, id: \.self) { dest in
+                Button { onMove(idea, dest) } label: {
+                    Label(moveTitle(dest), systemImage: InboxTriage.moveIcon(for: dest))
+                }
+            }
+            Button(role: .destructive) { onDelete(idea) } label: { Label("Delete", systemImage: "trash") }
         }
         .highPriorityGesture(dragGesture(for: placement, canvas: canvas, viewport: viewport))
         .accessibilityElement(children: .ignore)
@@ -155,16 +125,21 @@ struct IdeaBoardView: View {
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("ideaspace.card")
         .accessibilityAction { onOpen(idea) }
-        .accessibilityAction(named: "Open") { onOpen(idea) }
-        .accessibilityAction(named: "Promote") { onPromote(idea) }
-        .accessibilityAction(named: "Someday") { onSomeday(idea) }
-        .accessibilityAction(named: "Archive") { onArchive(idea) }
+        .accessibilityAction(named: Text("Open")) { onOpen(idea) }
+        .accessibilityAction(named: Text("Plan a Project")) { onPlanProject(idea) }
+        .accessibilityAction(named: Text(moveTitle(others[0]))) { onMove(idea, others[0]) }
+        .accessibilityAction(named: Text(moveTitle(others[1]))) { onMove(idea, others[1]) }
+        .accessibilityAction(named: Text("Delete")) { onDelete(idea) }
         .position(displayed)
         .zIndex(isDragged ? 10_000 : placement.z)
         .animation(
             isDragged || reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.8),
             value: displayed
         )
+    }
+
+    private func moveTitle(_ dest: IdeaStatus) -> String {
+        "Move to " + InboxTriage.boardTitle(for: dest)
     }
 
     // MARK: - Dragging
@@ -184,23 +159,19 @@ struct IdeaBoardView: View {
                 }
                 drag?.translation = value.translation
                 drag?.location = value.location
-                let zone = zone(at: value.location, in: viewport)
-                if zone != drag?.zone {
-                    drag?.zone = zone
-                    if zone != nil { Haptics.tick() }
+                let over = isOverPlanZone(value.location, in: viewport)
+                if over != (drag?.overPlanZone ?? false) {
+                    drag?.overPlanZone = over
+                    if over { Haptics.tick() }
                 }
             }
             .onEnded { value in
-                let zone = zone(at: value.location, in: viewport)
+                let over = isOverPlanZone(value.location, in: viewport)
                 withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) {
                     drag = nil
                 }
-                if let zone {
-                    switch zone {
-                    case .promote: onPromote(placement.idea)
-                    case .someday: onSomeday(placement.idea)
-                    case .archive: onArchive(placement.idea)
-                    }
+                if over {
+                    onPlanProject(placement.idea)
                 } else {
                     let target = BoardLayout.clampedPosition(
                         CGPoint(
@@ -216,95 +187,34 @@ struct IdeaBoardView: View {
             }
     }
 
-    // MARK: - Drop zones
+    // MARK: - Drop zone
 
+    /// The single "Plan a Project" target, revealed while a card is dragged.
     @ViewBuilder
-    private func dropZones(in viewport: CGSize) -> some View {
+    private var dropZone: some View {
         if drag != nil {
-            HStack(spacing: Theme.Spacing.s) {
-                ForEach(TriageZone.allCases, id: \.title) { zone in
-                    BoardDropZone(
-                        title: zone.title,
-                        systemImage: zone.icon,
-                        tint: zone.tint,
-                        isTargeted: drag?.zone == zone
-                    )
-                }
-            }
-            .frame(height: Self.zoneHeight)
-            .padding(.horizontal, Theme.Spacing.m)
-            .padding(.bottom, Theme.Spacing.s)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
-            .transition(
-                reduceMotion
-                    ? .opacity
-                    : .move(edge: .bottom).combined(with: .opacity)
-            )
+            PlanProjectDropZone(isTargeted: drag?.overPlanZone == true)
+                .transition(
+                    reduceMotion
+                        ? .opacity
+                        : .move(edge: .bottom).combined(with: .opacity)
+                )
         }
     }
 
     private static let zoneHeight: CGFloat = 76
 
-    private func zone(at location: CGPoint, in viewport: CGSize) -> TriageZone? {
-        let pad = Theme.Spacing.m
-        let spacing = Theme.Spacing.s
-        let top = viewport.height - Self.zoneHeight - spacing
-        // Forgiving hit band: anything below the zones' top edge counts.
-        guard location.y >= top - 10 else { return nil }
-        let width = (viewport.width - pad * 2 - spacing * 2) / 3
-        for (index, zone) in TriageZone.allCases.enumerated() {
-            let minX = pad + CGFloat(index) * (width + spacing)
-            if location.x >= minX - spacing / 2, location.x < minX + width + spacing / 2 {
-                return zone
-            }
-        }
-        return nil
-    }
-
-    // MARK: - Shelf
-
-    private func shelfStrip(count: Int) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: Theme.Spacing.xs) {
-                Image(systemName: "sparkle")
-                    .font(.system(size: 10, weight: .semibold))
-                Text("New")
-                    .font(Theme.Font.caption.weight(.semibold))
-                Text("— drag onto the board")
-                    .font(Theme.Font.caption)
-                    .foregroundStyle(Theme.tertiaryText)
-            }
-            .foregroundStyle(Theme.secondaryText)
-            .padding(.leading, 2)
-            Spacer(minLength: 0)
-        }
-        .padding(BoardLayout.shelfInset)
-        .frame(
-            width: max(BoardLayout.shelfWidth(count: count), 320),
-            height: BoardLayout.shelfHeight,
-            alignment: .topLeading
-        )
-        .background(
-            Theme.fill.opacity(0.5),
-            in: RoundedRectangle(cornerRadius: Theme.Radius.large, style: .continuous)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: Theme.Radius.large, style: .continuous)
-                .strokeBorder(Theme.separator, style: StrokeStyle(lineWidth: 1, dash: [6, 5]))
-        )
-        .offset(x: BoardLayout.shelfOrigin.x, y: BoardLayout.shelfOrigin.y)
-        .accessibilityHidden(true)
+    private func isOverPlanZone(_ location: CGPoint, in viewport: CGSize) -> Bool {
+        let top = viewport.height - Self.zoneHeight - Theme.Spacing.s
+        // Forgiving hit band: anything in the bottom strip counts as the zone.
+        return location.y >= top - 12
     }
 
     // MARK: - Placement
 
-    /// Scatter spots for unplaced ideas before the one-time seeding persists
-    /// them. Deterministic, so the rendered first frame and the persisted
-    /// positions agree exactly.
+    /// Scatter spots for every unplaced idea. Deterministic, so the rendered
+    /// first frame and the positions we persist agree exactly.
     private func pendingScatter() -> [UUID: CGPoint] {
-        guard !boardSeeded else { return [:] }
         let unplaced = ideas
             .filter { $0.boardX == nil || $0.boardY == nil }
             .sorted { $0.createdAt < $1.createdAt }
@@ -317,47 +227,38 @@ struct IdeaBoardView: View {
     }
 
     private func cardPlacements(scatter: [UUID: CGPoint]) -> [CardPlacement] {
-        var shelfIndex = 0
         var result: [CardPlacement] = []
         result.reserveCapacity(ideas.count)
-        // `ideas` arrive newest-first; z stacks newer cards above older ones
-        // and the newest shelf idea takes the leftmost slot.
+        // `ideas` arrive newest-first; z stacks newer cards above older ones.
         for (index, idea) in ideas.enumerated() {
             let position: CGPoint
-            var onShelf = false
             if let x = idea.boardX, let y = idea.boardY {
                 position = CGPoint(x: x, y: y)
             } else if let pending = scatter[idea.id] {
                 position = pending
             } else {
-                position = BoardLayout.shelfSlot(index: shelfIndex)
-                shelfIndex += 1
-                onShelf = true
+                position = CGPoint(x: BoardLayout.margin + BoardLayout.cardSize.width / 2, y: BoardLayout.minYCenter)
             }
             result.append(CardPlacement(
                 idea: idea,
                 id: idea.id,
                 position: position,
-                onShelf: onShelf,
                 z: Double(ideas.count - index)
             ))
         }
         return result
     }
 
-    private func seedIfNeeded() {
-        guard !boardSeeded else { return }
+    private func placeUnplaced() {
         let scatter = pendingScatter()
+        guard !scatter.isEmpty else { return }
         for idea in ideas {
             if let spot = scatter[idea.id] {
                 idea.boardX = spot.x
                 idea.boardY = spot.y
             }
         }
-        if !scatter.isEmpty {
-            try? modelContext.save()
-        }
-        boardSeeded = true
+        try? modelContext.save()
     }
 
     // MARK: - Card content
@@ -403,35 +304,104 @@ struct IdeaBoardView: View {
                 RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous)
                     .strokeBorder(Theme.separator, style: StrokeStyle(lineWidth: 1.5, dash: [6, 5]))
                     .frame(width: IdeaCard.boardSize.width, height: IdeaCard.boardSize.height)
-                Image(systemName: "lightbulb")
+                Image(systemName: emptyIcon)
                     .font(.system(size: 28, weight: .regular))
                     .foregroundStyle(Theme.accent.opacity(0.65))
             }
             .rotationEffect(reduceMotion ? .zero : .degrees(-2))
             .padding(.bottom, Theme.Spacing.xs)
 
-            Text("Room to think")
+            Text(emptyTitle)
                 .font(Theme.Font.title)
                 .foregroundStyle(Theme.primaryText)
 
-            Text("Capture a thought, a photo, or a voice note — it lands here, ready to pin and shuffle.")
+            Text(emptyMessage)
                 .font(Theme.Font.callout)
                 .foregroundStyle(Theme.secondaryText)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 300)
 
-            Button(action: onCapture) {
-                Text("Capture an idea")
-                    .font(Theme.Font.headline)
-                    .padding(.horizontal, Theme.Spacing.m)
-                    .padding(.vertical, Theme.Spacing.s)
+            if status == .inbox {
+                Button(action: onCapture) {
+                    Text("Capture an idea")
+                        .font(Theme.Font.headline)
+                        .padding(.horizontal, Theme.Spacing.m)
+                        .padding(.vertical, Theme.Spacing.s)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(Theme.accent)
+                .padding(.top, Theme.Spacing.xs)
             }
-            .buttonStyle(.borderedProminent)
-            .tint(Theme.accent)
-            .padding(.top, Theme.Spacing.xs)
         }
         .padding(Theme.Spacing.xl)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var emptyIcon: String {
+        switch status {
+        case .priority: "flag"
+        case .someday: "moon.zzz"
+        default: "lightbulb"
+        }
+    }
+
+    private var emptyTitle: String {
+        switch status {
+        case .priority: "Nothing prioritized"
+        case .someday: "Nothing parked"
+        default: "Room to think"
+        }
+    }
+
+    private var emptyMessage: String {
+        switch status {
+        case .priority: "Move an idea here when you're ready to focus on it — it becomes a card you can arrange."
+        case .someday: "Ideas you want to revisit later live here — move one over whenever you like."
+        default: "Capture a thought, a photo, or a voice note — it lands here, ready to pin and shuffle."
+        }
+    }
+}
+
+/// The lone "Plan a Project" drop target. Its lifetime is exactly one drag
+/// session — it mounts when the drag begins and unmounts when it ends — so the
+/// 5-second helper timer starts on appear and is cancelled cleanly (via task
+/// cancellation) the moment the drag ends. A fresh mount resets the helper.
+private struct PlanProjectDropZone: View {
+    let isTargeted: Bool
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var showHelper = false
+
+    var body: some View {
+        VStack(spacing: Theme.Spacing.s) {
+            // Reserves its own height so revealing it never nudges the zone.
+            Text("Drag and drop your idea to turn it into a project")
+                .font(Theme.Font.caption)
+                .foregroundStyle(Theme.secondaryText)
+                .multilineTextAlignment(.center)
+                .opacity(showHelper ? 1 : 0)
+
+            BoardDropZone(
+                title: "Plan a Project",
+                systemImage: "arrow.up.forward.circle.fill",
+                tint: Theme.success,
+                isTargeted: isTargeted
+            )
+        }
+        .padding(.horizontal, Theme.Spacing.m)
+        .padding(.bottom, Theme.Spacing.s)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+        .task {
+            // Helper text earns its place only after the zone has lingered a
+            // while — a quiet nudge, never an instant instruction.
+            try? await Task.sleep(for: .seconds(5))
+            guard !Task.isCancelled else { return }
+            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.5)) {
+                showHelper = true
+            }
+        }
     }
 }
 
@@ -449,10 +419,11 @@ struct IdeaBoardView: View {
 
     return IdeaBoardView(
         ideas: (try? context.fetch(FetchDescriptor<Idea>())) ?? [],
+        status: .inbox,
         onOpen: { _ in },
-        onPromote: { _ in },
-        onSomeday: { _ in },
-        onArchive: { _ in },
+        onPlanProject: { _ in },
+        onMove: { _, _ in },
+        onDelete: { _ in },
         onCapture: {}
     )
     .environment(env)

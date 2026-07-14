@@ -106,33 +106,39 @@ struct MarkdownExporterTests {
         #expect(MarkdownExporter.markdown(for: project) == expected)
     }
 
-    @Test("Ideas render grouped by status, promoted excluded")
+    @Test("Ideas render grouped by board section, archived folds into Someday, promoted excluded")
     func ideasGolden() throws {
         let container = try Persistence.modelContainer(inMemory: true)
         let context = ModelContext(container)
 
         let drill = Idea(source: .text, title: "Buy a drill", bodyPlainText: "Cordless, 18V")
-        drill.createdAt = utcDate(2026, 3, 10)
+        drill.createdAt = utcDate(2026, 3, 10)  // .inbox by default
+
+        let deck = Idea(source: .text, title: "Prioritize the deck", bodyPlainText: "Start this month")
+        deck.createdAt = utcDate(2026, 3, 11)
+        deck.status = .priority
 
         let weld = Idea(source: .photo, title: "Learn to weld")
-        weld.createdAt = utcDate(2026, 3, 11)
+        weld.createdAt = utcDate(2026, 3, 12)
         weld.status = .someday
 
+        // Legacy archived row (reconciliation would flip it; export must still
+        // place it — under Someday, never dropped).
         let old = Idea(source: .voice, title: "Old idea", transcript: "spoken words here")
-        old.createdAt = utcDate(2026, 3, 12)
+        old.createdAt = utcDate(2026, 3, 13)
         old.status = .archived
 
         let promoted = Idea(source: .text, title: "Already a project")
-        promoted.createdAt = utcDate(2026, 3, 13)
+        promoted.createdAt = utcDate(2026, 3, 14)
         promoted.status = .promoted
 
-        for idea in [promoted, old, drill, weld] { context.insert(idea) }
+        for idea in [promoted, old, drill, deck, weld] { context.insert(idea) }
         try context.save()
 
         let expected = [
             "# Ideas",
             "",
-            "## Ideas",
+            "## Idea Space",
             "",
             "### Buy a drill",
             "",
@@ -141,23 +147,30 @@ struct MarkdownExporterTests {
             "",
             "Cordless, 18V",
             "",
+            "## Priority",
+            "",
+            "### Prioritize the deck",
+            "",
+            "- Source: text",
+            "- Captured: 2026-03-11",
+            "",
+            "Start this month",
+            "",
             "## Someday",
             "",
             "### Learn to weld",
             "",
             "- Source: photo",
-            "- Captured: 2026-03-11",
-            "",
-            "## Archived",
+            "- Captured: 2026-03-12",
             "",
             "### Old idea",
             "",
             "- Source: voice",
-            "- Captured: 2026-03-12",
+            "- Captured: 2026-03-13",
             "",
             "**Transcript:** spoken words here",
         ].joined(separator: "\n")
 
-        #expect(MarkdownExporter.markdown(forIdeas: [promoted, old, drill, weld]) == expected)
+        #expect(MarkdownExporter.markdown(forIdeas: [promoted, old, drill, deck, weld]) == expected)
     }
 }

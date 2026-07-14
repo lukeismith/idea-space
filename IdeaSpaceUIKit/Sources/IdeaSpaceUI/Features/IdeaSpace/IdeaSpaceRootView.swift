@@ -2,12 +2,13 @@ import SwiftData
 import SwiftUI
 import IdeaSpaceCore
 
-/// The Idea Space — the app's namesake surface (charter §4, v2 plan §W4).
-/// Owns its navigation stack; a segmented filter switches between the active
-/// Ideas set, Someday, and Archived. Active ideas render as a corkboard by
-/// default, with a persisted list-mode toggle as the fully linear fallback;
-/// Someday and Archived stay simple lists. Promoted ideas are excluded
-/// everywhere — they live on as projects.
+/// The Idea Space — the app's namesake surface (charter §4, v2 plan §W4). Owns
+/// its navigation stack; a segmented filter switches between three boards —
+/// Idea Space (inbox), Priority, and Someday. Each segment is its own corkboard
+/// with the same drag/position mechanics, and a persisted list-mode toggle is
+/// the linear fallback for VoiceOver and large Dynamic Type. The page shows no
+/// large title (the tab names the surface). Ideas planned into projects are
+/// excluded everywhere — they live on as projects.
 public struct IdeaSpaceRootView: View {
     public init() {}
 
@@ -52,8 +53,8 @@ public struct IdeaSpaceRootView: View {
                 content
             }
             .background(Theme.background)
-            .navigationTitle("Idea Space")
-            .navigationBarTitleDisplayMode(.large)
+            .navigationTitle("")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
@@ -94,6 +95,9 @@ public struct IdeaSpaceRootView: View {
                 Text("This idea and its attachments are removed for good.")
             }
             .onAppear {
+                // Fold any legacy .archived ideas into Someday (the Archived
+                // board is retired) before the boards render.
+                IdeaReconciliation.reconcile(context: modelContext)
                 try? AudioCleanup.sweep(context: modelContext)
             }
         }
@@ -101,22 +105,20 @@ public struct IdeaSpaceRootView: View {
 
     // MARK: - Content
 
-    /// The board is the default face of the active Ideas set; Someday and
-    /// Archived are lighter-weight lists, and list mode is the linear path
-    /// for VoiceOver and large Dynamic Type.
+    /// Every segment is a board by default; list mode is the linear path for
+    /// VoiceOver and large Dynamic Type. Each board handles its own empty state.
     @ViewBuilder
     private var content: some View {
-        if segment == .ideas, viewMode == .board {
+        if viewMode == .board {
             IdeaBoardView(
                 ideas: visibleIdeas,
+                status: segment.status,
                 onOpen: { path.append($0) },
-                onPromote: { handlePromote($0) },
-                onSomeday: {
-                    InboxTriage.move($0, to: .someday, destination: "someday", env: env, context: modelContext)
+                onPlanProject: { planProject($0) },
+                onMove: { idea, dest in
+                    InboxTriage.move(idea, to: dest, destination: dest.rawValue, env: env, context: modelContext)
                 },
-                onArchive: {
-                    InboxTriage.move($0, to: .archived, destination: "archive", env: env, context: modelContext)
-                },
+                onDelete: { pendingDelete = $0 },
                 onCapture: { showCapture = true }
             )
         } else if visibleIdeas.isEmpty {
@@ -183,55 +185,43 @@ public struct IdeaSpaceRootView: View {
                 actionTitle: "Capture an idea",
                 action: { showCapture = true }
             )
+        case .priority:
+            EmptyState(
+                icon: "flag",
+                title: "Nothing prioritized",
+                message: "Move ideas here when you're ready to focus on them."
+            )
         case .someday:
             EmptyState(
                 icon: "moon.zzz",
                 title: "Nothing parked",
                 message: "Ideas you want to revisit later wait here."
             )
-        case .archived:
-            EmptyState(
-                icon: "archivebox",
-                title: "Archive is empty",
-                message: "Ideas you archive show up here."
-            )
         }
     }
 
     // MARK: - Triage plumbing
 
+    /// Full verb parity with the board: Plan a Project, a "Move to …" for each
+    /// of the two other boards, and Delete.
     private func triageActions(for idea: Idea) -> [TriageAction] {
-        let someday = TriageAction(title: "Someday", icon: "moon.zzz", tint: Theme.accent, edge: .trailing) {
-            InboxTriage.move(idea, to: .someday, destination: "someday", env: env, context: modelContext)
+        let plan = TriageAction(title: "Plan a Project", icon: "arrow.up.forward.circle.fill", tint: Theme.success, edge: .leading) {
+            planProject(idea)
         }
-        let archive = TriageAction(title: "Archive", icon: "archivebox", tint: Theme.secondaryText, edge: .trailing) {
-            InboxTriage.move(idea, to: .archived, destination: "archive", env: env, context: modelContext)
+        var actions: [TriageAction] = [plan]
+        for dest in InboxTriage.otherBoards(for: idea.status) {
+            let title = "Move to " + InboxTriage.boardTitle(for: dest)
+            actions.append(TriageAction(title: title, icon: InboxTriage.moveIcon(for: dest), tint: Theme.accent, edge: .trailing) {
+                InboxTriage.move(idea, to: dest, destination: dest.rawValue, env: env, context: modelContext)
+            })
         }
-        let promote = TriageAction(title: "Promote", icon: "arrow.up.forward.circle.fill", tint: Theme.success, edge: .leading) {
-            handlePromote(idea)
-        }
-        let restore = TriageAction(title: "Restore", icon: "arrow.uturn.backward", tint: Theme.accent, edge: .leading) {
-            InboxTriage.move(idea, to: .inbox, destination: nil, env: env, context: modelContext)
-        }
-
-        switch idea.status {
-        case .inbox:
-            return [promote, someday, archive]
-        case .someday:
-            var restoreTrailing = restore
-            restoreTrailing.edge = .trailing
-            return [promote, restoreTrailing, archive]
-        case .archived:
-            let delete = TriageAction(title: "Delete", icon: "trash", role: .destructive, tint: .red, edge: .trailing) {
-                pendingDelete = idea
-            }
-            return [restore, delete]
-        case .promoted:
-            return []
-        }
+        actions.append(TriageAction(title: "Delete", icon: "trash", role: .destructive, tint: .red, edge: nil) {
+            pendingDelete = idea
+        })
+        return actions
     }
 
-    private func handlePromote(_ idea: Idea) {
+    private func planProject(_ idea: Idea) {
         switch InboxTriage.promote(idea, env: env, context: modelContext) {
         case .promoted(let project): path.append(project)
         case .capped: showPaywall = true
@@ -245,20 +235,20 @@ private enum ViewMode: String {
 }
 
 private enum Segment: String, CaseIterable, Identifiable {
-    case ideas, someday, archived
+    case ideas, priority, someday
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .ideas: "Ideas"
+        case .ideas: "Idea Space"
+        case .priority: "Priority"
         case .someday: "Someday"
-        case .archived: "Archived"
         }
     }
     var status: IdeaStatus {
         switch self {
         case .ideas: .inbox
+        case .priority: .priority
         case .someday: .someday
-        case .archived: .archived
         }
     }
 }

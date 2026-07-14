@@ -89,11 +89,12 @@ public final class LinkEnrichmentService {
         guard !sweepInFlight else { return }
         let shareRaw = IdeaSource.share.rawValue
         let inboxRaw = IdeaStatus.inbox.rawValue
+        let priorityRaw = IdeaStatus.priority.rawValue
         let somedayRaw = IdeaStatus.someday.rawValue
         let descriptor = FetchDescriptor<Idea>(
             predicate: #Predicate {
                 $0.sourceRaw == shareRaw
-                    && ($0.statusRaw == inboxRaw || $0.statusRaw == somedayRaw)
+                    && ($0.statusRaw == inboxRaw || $0.statusRaw == priorityRaw || $0.statusRaw == somedayRaw)
                     && $0.title == nil
             },
             sortBy: [SortDescriptor(\.createdAt)]
@@ -119,7 +120,8 @@ public final class LinkEnrichmentService {
 
     /// The sweep's candidate rule, factored pure so it is testable without a
     /// store or network: an untitled, still-triageable share whose body is
-    /// nothing but a link.
+    /// nothing but a link. Priority is a triage lane too (board rework, founder
+    /// 2026-07-13), so priority ideas are candidates alongside inbox and someday.
     nonisolated static func isEnrichmentCandidate(
         source: IdeaSource,
         status: IdeaStatus,
@@ -127,7 +129,7 @@ public final class LinkEnrichmentService {
         bodyPlainText: String
     ) -> Bool {
         source == .share
-            && (status == .inbox || status == .someday)
+            && (status == .inbox || status == .priority || status == .someday)
             && title == nil
             && IdeaLinkClassifier.isBareLink(body: bodyPlainText)
             && IdeaLinkClassifier.extractURL(fromBody: bodyPlainText)

@@ -59,6 +59,16 @@ struct FMAssessment {
     var questions: [FMClarifyingQuestion]
 }
 
+/// Used only on the forced path, after `PlanContextGate` has already ruled the
+/// context too sparse to plan. There is no sufficiency verdict to second-guess:
+/// guided generation constrains the count to 1...3 so the model must return at
+/// least one concrete question.
+@Generable
+struct FMClarificationRequest {
+    @Guide(description: "One to three short questions, each asking for a single specific missing fact needed to plan this project — rough size or scope, the surface or materials involved, or a constraint like budget or deadline. Never a vague prompt like 'tell me more'.", .count(1...3))
+    var questions: [FMClarifyingQuestion]
+}
+
 /// On-device planner (charter §5 phase B/C). Guided generation guarantees a
 /// schema-valid draft; output still passes through `DraftValidator` so the
 /// shape invariants hold even if the model returns an off-spec structure.
@@ -86,6 +96,17 @@ public final class FoundationModelsPlanGenerator: PlanGenerating, Sendable {
         let sufficient = PlanAssessment(isSufficient: true, questions: [])
         guard isAvailable else { return sufficient }
         let session = LanguageModelSession(instructions: PromptBuilder.instructions(for: idea.profile))
+
+        // Founder repro: a bare title ("Paint the door") drew no questions
+        // because the small model trusts the prompt's "when in doubt, sufficient"
+        // bias. When the gate fires we do NOT trust that verdict — we force
+        // 1...3 concrete questions, and if the model still returns none (or
+        // errors) we serve canned DIY questions so the user is never left with
+        // an unplannable blank.
+        if PlanContextGate.requiresClarification(idea) {
+            return await forcedQuestions(for: idea, session: session)
+        }
+
         do {
             let response = try await session.respond(
                 to: PromptBuilder.assessmentPrompt(for: idea),
@@ -100,6 +121,25 @@ public final class FoundationModelsPlanGenerator: PlanGenerating, Sendable {
         } catch {
             return sufficient
         }
+    }
+
+    private func forcedQuestions(for idea: IdeaContext, session: LanguageModelSession) async -> PlanAssessment {
+        let modelQuestions: [ClarifyingQuestion]
+        do {
+            let response = try await session.respond(
+                to: PromptBuilder.clarificationPrompt(for: idea),
+                generating: FMClarificationRequest.self
+            )
+            modelQuestions = response.content.questions.map { question in
+                ClarifyingQuestion(prompt: question.prompt, placeholder: question.placeholder)
+            }
+        } catch {
+            modelQuestions = []
+        }
+        return PlanAssessment(
+            isSufficient: false,
+            questions: PlanContextGate.resolvedQuestions(fromModel: modelQuestions)
+        )
     }
 
     public func estimateComplexity(for idea: IdeaContext) async throws -> Complexity {
