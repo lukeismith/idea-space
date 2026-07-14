@@ -8,7 +8,10 @@ public enum IdeaSource: String, Codable, Sendable, CaseIterable {
 }
 
 public enum IdeaStatus: String, Codable, Sendable, CaseIterable {
-    case inbox, someday, archived, promoted
+    // .archived is retired (founder, 2026-07-13): the UI merged it into
+    // Someday and IdeaReconciliation flips legacy rows on launch. The case
+    // stays so old raw strings keep decoding; nothing may WRITE it.
+    case inbox, someday, archived, promoted, priority
 }
 
 public enum ProjectStatus: String, Codable, Sendable, CaseIterable {
