@@ -10,30 +10,40 @@ import IdeaSpaceCore
 /// deterministically and persisted at first render, so it lands directly on the
 /// board — there is no shelf. Dragging a card onto the single bottom zone plans
 /// a project; moving between boards happens through the card's context menu and
-/// VoiceOver custom actions, which carry the full "Move to …" verb set.
+/// VoiceOver custom actions (the full "Move to …" verb set) and — as a drag
+/// shortcut — by dropping a card onto another board's segment in the selector.
 struct IdeaBoardView: View {
     let ideas: [Idea]
     /// The board this view represents — drives which "Move to …" verbs a card
     /// offers (the two boards other than this one).
     let status: IdeaStatus
+    /// Per-board drop targets over the selector, in `.global` coordinates:
+    /// dropping a dragged card onto another board's segment moves it there.
+    /// Keyed by destination board. Measured and supplied by IdeaSpaceRootView.
+    let segmentFrames: [IdeaStatus: CGRect]
     let onOpen: (Idea) -> Void
     let onPlanProject: (Idea) -> Void
     let onMove: (Idea, IdeaStatus) -> Void
     let onDelete: (Idea) -> Void
     let onCapture: () -> Void
+    /// Reports card-drag state up so the root can render the selector's
+    /// receptive glow and hovered-segment highlight: (true, hovered-board-or-nil)
+    /// while dragging, (false, nil) the instant the drag resolves or is cut off.
+    let onSelectorDrag: (Bool, IdeaStatus?) -> Void
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var drag: DragState?
 
-    private static let coordinateSpace = "ideaspace.board"
-
     private struct DragState {
         let id: UUID
         var translation: CGSize = .zero
         var location: CGPoint = .zero
         var overPlanZone: Bool = false
+        /// Selector segment currently hovered (a board other than this one), so
+        /// we report only changes to the root, not every drag frame.
+        var selectorHover: IdeaStatus?
     }
 
     private struct CardPlacement: Identifiable {
@@ -48,27 +58,33 @@ struct IdeaBoardView: View {
             let scatter = pendingScatter()
             let cards = cardPlacements(scatter: scatter)
             let canvas = BoardLayout.canvasSize(positions: cards.map(\.position), viewport: geo.size)
+            // Global viewport frame drives the plan-zone band test, since the
+            // card drag now works in `.global` (so it can also hit-test the
+            // top-of-screen selector — see `dragGesture`).
+            let boardFrame = geo.frame(in: .global)
 
             ZStack {
                 if ideas.isEmpty {
                     emptyBoard
                 } else {
-                    boardCanvas(cards: cards, canvas: canvas, viewport: geo.size)
+                    boardCanvas(cards: cards, canvas: canvas, boardFrame: boardFrame)
                 }
                 dropZone
             }
-            .coordinateSpace(name: Self.coordinateSpace)
         }
         .background(BoardBackdrop().ignoresSafeArea())
-        .safeAreaInset(edge: .bottom) {
-            AdSlotView(surface: .inbox)
-                .padding(.horizontal, Theme.Spacing.m)
-                .padding(.bottom, Theme.Spacing.xs)
-        }
         // Assign + persist a spot for any unplaced idea on first render and on
         // every change to the visible set (a new capture, or a move onto this
         // board). Deterministic, so the frame that renders matches what persists.
         .onChange(of: ideas.map(\.id), initial: true) { _, _ in placeUnplaced() }
+        .onDisappear {
+            // A drag interrupted by this board leaving never fires onEnded —
+            // clear the root's selector cue so it can't stick on.
+            if drag != nil {
+                drag = nil
+                onSelectorDrag(false, nil)
+            }
+        }
     }
 
     // MARK: - Canvas
@@ -76,20 +92,20 @@ struct IdeaBoardView: View {
     private func boardCanvas(
         cards: [CardPlacement],
         canvas: CGSize,
-        viewport: CGSize
+        boardFrame: CGRect
     ) -> some View {
         ScrollView([.horizontal, .vertical], showsIndicators: false) {
             ZStack(alignment: .topLeading) {
                 BoardBackdrop()
                 ForEach(cards) { placement in
-                    card(placement, canvas: canvas, viewport: viewport)
+                    card(placement, canvas: canvas, boardFrame: boardFrame)
                 }
             }
             .frame(width: canvas.width, height: canvas.height)
         }
     }
 
-    private func card(_ placement: CardPlacement, canvas: CGSize, viewport: CGSize) -> some View {
+    private func card(_ placement: CardPlacement, canvas: CGSize, boardFrame: CGRect) -> some View {
         let idea = placement.idea
         let isDragged = drag?.id == placement.id
         let displayed = isDragged
@@ -119,7 +135,7 @@ struct IdeaBoardView: View {
             }
             Button(role: .destructive) { onDelete(idea) } label: { Label("Delete", systemImage: "trash") }
         }
-        .highPriorityGesture(dragGesture(for: placement, canvas: canvas, viewport: viewport))
+        .highPriorityGesture(dragGesture(for: placement, canvas: canvas, boardFrame: boardFrame))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityLabel(for: idea))
         .accessibilityAddTraits(.isButton)
@@ -147,30 +163,54 @@ struct IdeaBoardView: View {
     private func dragGesture(
         for placement: CardPlacement,
         canvas: CGSize,
-        viewport: CGSize
+        boardFrame: CGRect
     ) -> some Gesture {
-        DragGesture(minimumDistance: 8, coordinateSpace: .named(Self.coordinateSpace))
+        // `.global` so a dragged card can hit-test both this board's plan zone
+        // AND the selector segments at the top of the screen (they live outside
+        // this view). `value.translation` is a delta, identical in any space, so
+        // card positions are unchanged; only `value.location` moves to global —
+        // the sole consumer, `isOverPlanZone`, now bands off the global frame.
+        DragGesture(minimumDistance: 8, coordinateSpace: .global)
             .onChanged { value in
                 if drag?.id != placement.id {
                     withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) {
                         drag = DragState(id: placement.id)
                     }
                     Haptics.press()
+                    onSelectorDrag(true, nil)   // selector becomes receptive
                 }
                 drag?.translation = value.translation
                 drag?.location = value.location
-                let over = isOverPlanZone(value.location, in: viewport)
+
+                // Selector hover wins over the plan zone. Dropping onto this
+                // board's own segment is a no-op, so treat it as no hover.
+                let raw = segmentFrames.first { $0.value.contains(value.location) }?.key
+                let hovered = raw == status ? nil : raw
+                if hovered != drag?.selectorHover {
+                    drag?.selectorHover = hovered
+                    onSelectorDrag(true, hovered)
+                    if hovered != nil { Haptics.tick() }
+                }
+
+                let over = hovered == nil && isOverPlanZone(value.location, in: boardFrame)
                 if over != (drag?.overPlanZone ?? false) {
                     drag?.overPlanZone = over
                     if over { Haptics.tick() }
                 }
             }
             .onEnded { value in
-                let over = isOverPlanZone(value.location, in: viewport)
+                let raw = segmentFrames.first { $0.value.contains(value.location) }?.key
+                let targetBoard = raw == status ? nil : raw
+                let over = targetBoard == nil && isOverPlanZone(value.location, in: boardFrame)
                 withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) {
                     drag = nil
                 }
-                if over {
+                onSelectorDrag(false, nil)
+                if let targetBoard {
+                    // Move boards. InboxTriage.move nils boardX/boardY so the
+                    // card re-scatters on its destination — no position write.
+                    onMove(placement.idea, targetBoard)
+                } else if over {
                     onPlanProject(placement.idea)
                 } else {
                     let target = BoardLayout.clampedPosition(
@@ -204,8 +244,10 @@ struct IdeaBoardView: View {
 
     private static let zoneHeight: CGFloat = 76
 
-    private func isOverPlanZone(_ location: CGPoint, in viewport: CGSize) -> Bool {
-        let top = viewport.height - Self.zoneHeight - Theme.Spacing.s
+    private func isOverPlanZone(_ location: CGPoint, in globalFrame: CGRect) -> Bool {
+        // `location` arrives in `.global`; band off the viewport's global maxY so
+        // the strip stays pixel-identical to the old local-height computation.
+        let top = globalFrame.maxY - Self.zoneHeight - Theme.Spacing.s
         // Forgiving hit band: anything in the bottom strip counts as the zone.
         return location.y >= top - 12
     }
@@ -420,11 +462,13 @@ private struct PlanProjectDropZone: View {
     return IdeaBoardView(
         ideas: (try? context.fetch(FetchDescriptor<Idea>())) ?? [],
         status: .inbox,
+        segmentFrames: [:],
         onOpen: { _ in },
         onPlanProject: { _ in },
         onMove: { _, _ in },
         onDelete: { _ in },
-        onCapture: {}
+        onCapture: {},
+        onSelectorDrag: { _, _ in }
     )
     .environment(env)
     .modelContainer(env.modelContainer)

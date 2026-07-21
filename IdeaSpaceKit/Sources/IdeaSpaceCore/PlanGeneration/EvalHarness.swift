@@ -29,19 +29,36 @@ public enum EvalFixtures {
         "put up a gallery wall in the stairwell with all the framed photos in the closet",
         "the gutters are clogged again and one section is pulling away from the house, need to clean them and re-secure that piece",
         "Refinish the old dresser I got at the flea market, sand it down and stain it",
+        // Founder-pain cases (2026-07-14): big, vague, or multi-month asks where
+        // the single-call model hallucinated or drifted into minutiae. These
+        // should classify complex and exercise the staged (four-call) pipeline.
+        "start a podcast about home renovation, record and edit some episodes, get it onto the podcast apps, and slowly build up a small audience over the next few months",
+        "turn the whole backyard into a proper vegetable garden this year with several raised beds, a drip irrigation system, a compost area, and maybe a small greenhouse",
+        "start a little weekend business selling handmade birdhouses at the local farmers market, figure out the materials and pricing, sort out a booth, and actually get some customers",
     ]
 
     /// Assessment eval (v2 plan §W2): sparse captures a good assessor should
     /// question — each is missing the facts a plan would have to guess at. The
     /// first is the founder repro: a title-only idea that drew no questions
-    /// on device until PlanContextGate forced them.
+    /// on device until PlanContextGate forced them. The founder round
+    /// (2026-07-19) added the four bare titles whose plans must read as
+    /// decision-first templates — they must all draw questions AND (once "Just
+    /// draft it" is chosen) produce a sparse plan with no effort, no invented
+    /// numbers, and generic materials.
+    public static let founderSparseTitles: [String] = [
+        "Hang an address sign",
+        "Build a bookshelf",
+        "Fix the squeaky door",
+        "Plant a herb garden",
+    ]
+
     public static let sparseAssessmentIdeas: [String] = [
         "Paint the door",
         "fix the thing in the garage",
         "make the backyard nicer somehow",
         "build some kind of storage for the kids' stuff",
         "do something about the hall closet",
-    ]
+    ] + founderSparseTitles
 
     /// Assessment eval: rich captures that must pass as sufficient — they carry
     /// dimensions, current state, budget, or deadline, so questions would nag.
@@ -130,6 +147,13 @@ public enum EvalRunner {
         var out = ""
         out += "**Plan:** \(draft.title)  \n"
         out += "**Complexity:** \(draft.complexity.rawValue) · confidence \(String(format: "%.2f", draft.confidence))\n\n"
+
+        // Per-milestone step counts make the staged pipeline gradeable at a
+        // glance: a complex plan should read as three phases with a small,
+        // high-level 2–6 steps each, not one giant list or a pile of minutiae.
+        let stepCounts = draft.milestones.map(\.steps.count)
+        let countsDesc = stepCounts.map(String.init).joined(separator: ", ")
+        out += "**Structure:** \(draft.milestones.count) milestone(s) · steps per milestone: \(countsDesc) · \(stepCounts.reduce(0, +)) total\n\n"
 
         let isFlat = draft.milestones.count == 1 && (draft.milestones.first?.title.isEmpty ?? true)
         for milestone in draft.milestones {

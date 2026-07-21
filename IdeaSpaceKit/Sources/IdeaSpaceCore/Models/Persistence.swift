@@ -8,7 +8,7 @@ public enum Persistence {
     /// configured (design §3); flip to .automatic once iCloud entitlements
     /// are added to the targets.
     public static func modelContainer(inMemory: Bool = false) throws -> ModelContainer {
-        let schema = Schema(versionedSchema: SchemaV2.self)
+        let schema = Schema(versionedSchema: SchemaV3.self)
         if inMemory {
             // A fresh in-memory store has nothing to migrate, so skip the
             // migration plan entirely. This is load-bearing for the test

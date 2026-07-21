@@ -4,7 +4,7 @@ Core package: SwiftData models, pure engines, services, AI pipeline. Cross-platf
 
 ## Schema versioning — read before touching Models/
 
-- `Models/SchemaVersions.swift` holds the version lineage: `SchemaV1` (frozen namespaced copies of the EXACT shipped v1 shape — never edit, never extend) → `SchemaV2` (the live top-level classes in `Models/Models.swift`) + a lightweight migration stage. New fields → new SchemaVN + stage; never mutate a shipped version in place (two different schemas sharing a version number poisons every future migration).
+- `Models/SchemaVersions.swift` holds the version lineage: `SchemaV1`/`SchemaV2` (frozen namespaced copies of the EXACT shapes that shipped — never edit, never extend) → `SchemaV3` (the live top-level classes in `Models/Models.swift`) + lightweight migration stages. New fields → new SchemaVN + stage; never mutate a shipped version in place (two different schemas sharing a version number poisons every future migration).
 - CloudKit-compat rules for all models: every property optional or defaulted, no `#Unique`, relationships optional with the inverse declared on exactly one side.
 - **Registry corruption hazard**: materializing two same-named `@Model` entity sets in one process (i.e., evaluating the migration plan) corrupts SwiftData's global registry under parallel container creation — casts start resolving "Idea" to the wrong class ~1 in 3 runs. Consequences, all load-bearing:
   - `Persistence.modelContainer(inMemory: true)` deliberately skips the migration plan.
@@ -22,6 +22,7 @@ Core package: SwiftData models, pure engines, services, AI pipeline. Cross-platf
 ## Services worth knowing before editing
 
 - `LinkEnrichmentService`: PRIVACY BOUNDARY — auto-fetches ONLY share-sourced, bare iCloud-note links; non-persistent WKWebView cookie store; enrichment always ends with a non-nil title so ideas leave the sweep queue. Widening the fetch scope is a founder decision.
+- `ImageEnrichment/`: on-device Vision pipeline over photo attachments (same sweep-with-terminal-state pattern as link enrichment — every visited photo ends with non-nil `enrichmentJSON`, even on failure). All stages are local ImageIO/Vision calls: no network, no privacy-copy implications, and it must never touch the Basic AI cap.
 - `Entitlements/`: resolution order DEBUG override → pro → trial → basic; `TrialClock` earliest-wins across iCloud KV + UserDefaults; `UsageLedger` month key is Gregorian-pinned.
 - Engines (`NextActionEngine`, `StatsEngine`, `PlanCascade`) are pure nonisolated functions over model snapshots — keep them store-free and side-effect-free; that's why they're trivially testable.
 - `Services/Social/` is the buddy relay client surface (flag-off via `BuddyConfig`); `SnapshotBuilder.contentHash` length-prefixes titles — keep canonicalization injection-proof.

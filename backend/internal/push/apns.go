@@ -36,6 +36,11 @@ type APNSClient struct {
 	logger *slog.Logger
 	now    func() time.Time
 
+	// APNs host bases, keyed by device environment. Fixed to Apple's endpoints
+	// in production; overridden by tests to point at a mock APNs server.
+	hostProduction string
+	hostSandbox    string
+
 	mu          sync.Mutex
 	cachedToken string
 	tokenIssued time.Time
@@ -59,13 +64,15 @@ func NewAPNSClient(p8Path, keyID, teamID, topic string, logger *slog.Logger) (*A
 		return nil, errors.New("push: p8 key is not an ECDSA key")
 	}
 	return &APNSClient{
-		key:    key,
-		keyID:  keyID,
-		teamID: teamID,
-		topic:  topic,
-		client: &http.Client{Timeout: 15 * time.Second},
-		logger: logger,
-		now:    time.Now,
+		key:            key,
+		keyID:          keyID,
+		teamID:         teamID,
+		topic:          topic,
+		client:         &http.Client{Timeout: 15 * time.Second},
+		logger:         logger,
+		now:            time.Now,
+		hostProduction: hostProduction,
+		hostSandbox:    hostSandbox,
 	}, nil
 }
 
@@ -110,9 +117,9 @@ func (c *APNSClient) Push(ctx context.Context, devices []Device, n Notification)
 }
 
 func (c *APNSClient) pushOne(ctx context.Context, token string, body []byte, d Device) error {
-	host := hostProduction
+	host := c.hostProduction
 	if d.Environment == "sandbox" {
-		host = hostSandbox
+		host = c.hostSandbox
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, host+"/3/device/"+d.Token, bytes.NewReader(body))
 	if err != nil {

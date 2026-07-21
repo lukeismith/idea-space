@@ -2,12 +2,25 @@ import SwiftUI
 import SwiftData
 import IdeaSpaceCore
 
+/// Routes the Settings → Library push. A tiny value type so every destination in
+/// the library chain (`LibraryRoute` → `PlanTemplate` → `Project`) can register
+/// at the NavigationStack ROOT in `SettingsRootView` — the battle-tested pattern
+/// the old Library tab used. Registering destinations on a pushed view, or
+/// nesting a destination inside another destination, is exactly what SwiftUI
+/// mis-resolves (the founder's "tapping a card reopens the library" bug).
+enum LibraryRoute: Hashable {
+    case library
+}
+
 /// The starter template library (charter §4, design §7). A browsable shelf of
-/// pre-built plans that double as the `TemplatePlanGenerator` corpus. Owns its
-/// own NavigationStack; searchable over `TemplateStore.search`.
-public struct LibraryRootView: View {
+/// pre-built plans that double as the `TemplatePlanGenerator` corpus. Stack-free
+/// by design: it is PUSHED inside Settings' NavigationStack, whose root registers
+/// the `PlanTemplate` and `Project` destinations, so this view only vends
+/// `NavigationLink(value:)` cards and never carries its own destinations.
+/// Searchable over `TemplateStore.search`; that in-library search shows while
+/// this view is topmost and is separate from universal search.
+public struct LibraryView: View {
     @State private var query = ""
-    @State private var path: [LibraryRoute] = []
 
     private let store = TemplateStore.shared
 
@@ -16,21 +29,9 @@ public struct LibraryRootView: View {
     private var results: [PlanTemplate] { store.search(query: query) }
 
     public var body: some View {
-        NavigationStack(path: $path) {
-            content
-                .navigationTitle("Library")
-                .navigationDestination(for: LibraryRoute.self) { route in
-                    switch route {
-                    case .template(let template):
-                        TemplateDetailView(template: template) { project in
-                            path.append(.project(project))
-                        }
-                    case .project(let project):
-                        ProjectDetailView(project: project)
-                    }
-                }
-        }
-        .searchable(text: $query, prompt: "Search starter projects")
+        content
+            .navigationTitle("Library")
+            .searchable(text: $query, prompt: "Search starter projects")
     }
 
     @ViewBuilder private var content: some View {
@@ -48,7 +49,7 @@ public struct LibraryRootView: View {
             ScrollView {
                 LazyVStack(spacing: Theme.Spacing.m) {
                     ForEach(results) { template in
-                        NavigationLink(value: LibraryRoute.template(template)) {
+                        NavigationLink(value: template) {
                             TemplateCard(template: template)
                         }
                         .buttonStyle(.plain)
@@ -60,14 +61,6 @@ public struct LibraryRootView: View {
             .background(Theme.background)
         }
     }
-}
-
-/// Navigation targets for the Library stack. `Project` is a `PersistentModel`
-/// (Hashable via its persistent id) so it rides the same typed path as the
-/// value-type `PlanTemplate`.
-enum LibraryRoute: Hashable {
-    case template(PlanTemplate)
-    case project(Project)
 }
 
 // MARK: - Card
@@ -181,8 +174,18 @@ enum TemplateMeta {
 #if DEBUG
 #Preview("Library") {
     let env = AppEnvironment.preview()
-    return LibraryRootView()
-        .environment(env)
-        .modelContainer(env.modelContainer)
+    return NavigationStack {
+        LibraryView()
+            // The card chain's destinations register at the stack root, mirroring
+            // how SettingsRootView hosts the library in the app.
+            .navigationDestination(for: PlanTemplate.self) { template in
+                TemplateDetailView(template: template) { _ in }
+            }
+            .navigationDestination(for: Project.self) { project in
+                ProjectDetailView(project: project)
+            }
+    }
+    .environment(env)
+    .modelContainer(env.modelContainer)
 }
 #endif

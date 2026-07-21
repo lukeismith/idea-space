@@ -3,17 +3,18 @@ import SwiftData
 import Testing
 @testable import IdeaSpaceCore
 
-// Migration coverage for the SchemaV1 → SchemaV2 lineage (v2 plan §W4).
+// Migration coverage for the SchemaV1 → SchemaV2 → SchemaV3 lineage
+// (v2 plan §W4).
 //
 // This target exists BECAUSE these tests are unsafe to run beside the main
-// suite: exercising the migration plan materializes the legacy SchemaV1
+// suite: exercising the migration plan materializes the legacy schema
 // entities, and two same-named entity sets in one process corrupt SwiftData's
 // process-global registry under parallel container creation (casts start
 // resolving "Idea" to the wrong class). In this dedicated process — with the
 // suite serialized so container lifecycles never overlap — the canonical
 // versioned-schema pattern is safe, and we can do what the shared suite
-// cannot: write a store with the REAL shipped v1 schema and migrate it.
-@Suite("SchemaV1 → SchemaV2 migration", .serialized)
+// cannot: write stores with the REAL earlier schemas and migrate them.
+@Suite("Schema lineage migrations", .serialized)
 struct SchemaMigrationTests {
 
     private func makeStoreDirectory() throws -> URL {
@@ -26,7 +27,7 @@ struct SchemaMigrationTests {
     /// Opens the store exactly the way the app does (current schema + full
     /// migration plan + cloudKitDatabase: .none), tracking `Persistence.modelContainer`.
     private func openCurrent(at storeURL: URL) throws -> ModelContainer {
-        let schema = Schema(versionedSchema: SchemaV2.self)
+        let schema = Schema(versionedSchema: SchemaV3.self)
         let config = ModelConfiguration(schema: schema, url: storeURL, cloudKitDatabase: .none)
         return try ModelContainer(
             for: schema,
@@ -116,6 +117,64 @@ struct SchemaMigrationTests {
         // The migrated store is fully writable under the new schema.
         idea.boardX = 100
         idea.boardY = 200
+        try context.save()
+    }
+
+    @Test("A v1.1 store (SchemaV2) migrates to V3: board fields kept, enrichment nil")
+    func v2StoreMigratesKeepingBoardAndAttachmentData() throws {
+        let dir = try makeStoreDirectory()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let storeURL = dir.appending(path: "IdeaSpace.store")
+
+        let attachmentID = UUID()
+        let photoBytes = Data([0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10])
+
+        // Write with the frozen v1.1 schema (2.0.0, board columns, no
+        // enrichment column) — the shape on any device that ran v1.1.
+        do {
+            let v2Schema = Schema(versionedSchema: SchemaV2.self)
+            let config = ModelConfiguration(schema: v2Schema, url: storeURL, cloudKitDatabase: .none)
+            let container = try ModelContainer(for: v2Schema, configurations: config)
+            let context = ModelContext(container)
+
+            let idea = SchemaV2.Idea()
+            idea.sourceRaw = "photo"
+            idea.bodyPlainText = "Tile pattern for the bathroom"
+            idea.boardX = 120.5
+            idea.boardY = -33.25
+            context.insert(idea)
+
+            let attachment = SchemaV2.Attachment()
+            attachment.id = attachmentID
+            attachment.typeRaw = "photo"
+            attachment.data = photoBytes
+            attachment.caption = "Showroom floor"
+            attachment.idea = idea
+            context.insert(attachment)
+
+            try context.save()
+        }
+
+        // Reopen through the migration plan — a v1.1 device's first launch on
+        // this build. Board layout and attachment bytes must survive; the new
+        // enrichment column starts nil so the sweep picks the photo up.
+        let container = try openCurrent(at: storeURL)
+        let context = ModelContext(container)
+
+        let idea = try #require(try context.fetch(FetchDescriptor<Idea>()).first)
+        #expect(idea.boardX == 120.5)
+        #expect(idea.boardY == -33.25)
+
+        let attachment = try #require(
+            try context.fetch(FetchDescriptor<IdeaSpaceCore.Attachment>()).first
+        )
+        #expect(attachment.id == attachmentID)
+        #expect(attachment.data == photoBytes)
+        #expect(attachment.caption == "Showroom floor")
+        #expect(attachment.enrichmentJSON == nil)
+
+        // The migrated store is fully writable under the new schema.
+        attachment.enrichmentJSON = Data("{}".utf8)
         try context.save()
     }
 

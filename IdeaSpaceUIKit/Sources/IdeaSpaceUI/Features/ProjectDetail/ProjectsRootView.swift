@@ -3,8 +3,8 @@ import SwiftData
 import IdeaSpaceCore
 
 /// The project list: active projects as dense cards, done/archived tucked into
-/// collapsed disclosure groups, one ad slot below the active section, and a
-/// "New project" flow that respects the Basic-tier active-project cap.
+/// collapsed disclosure groups, and a "New project" flow that respects the
+/// Basic-tier active-project cap.
 public struct ProjectsRootView: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.modelContext) private var modelContext
@@ -29,7 +29,6 @@ public struct ProjectsRootView: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: Theme.Spacing.m) {
                     activeSection
-                    AdSlotView(surface: .projectList)
                     disclosure("Done", systemImage: "checkmark.circle", projects: done, showsCompletion: true)
                     disclosure("Archived", systemImage: "archivebox", projects: archived, showsCompletion: false)
                 }
@@ -55,6 +54,8 @@ public struct ProjectsRootView: View {
                 Text("Name your project. You can rename it later.")
             }
             .sheet(isPresented: $showPaywall) { PaywallView() }
+            .globalSearchBar()
+            .captureFAB()
         }
     }
 

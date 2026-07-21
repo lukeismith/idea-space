@@ -9,8 +9,11 @@ public final class AppEnvironment {
     public let modelContainer: ModelContainer
     public let analytics: any Analytics
     public var entitlements: any EntitlementProviding
-    /// Ordered by preference; the first available generator wins.
-    /// Template generation is always last and always available.
+    /// The full candidate list of plan generators in priority order. This is NOT
+    /// the per-request order: `ModelRouter.chain(from:preference:)` resolves the
+    /// actual chain for each generation from the user's model preference (and
+    /// which backends are available/connected). Template generation is always the
+    /// last candidate and always available.
     public var planGenerators: [any PlanGenerating]
     public var adProvider: any AdProviding
 
@@ -32,16 +35,29 @@ public final class AppEnvironment {
         planGenerators.first(where: \.isAvailable)
     }
 
-    /// Production wiring. On-device Foundation Models first; templates are the
-    /// always-available fallback (design §5.2). Ads default to the house banner
-    /// until an AdMob account exists (design §8.3).
+    /// Production wiring. `planGenerators` is the priority-ordered candidate list —
+    /// the user-connected external providers first (Claude, OpenAI, Google Gemini,
+    /// xAI Grok), then Apple Private Cloud Compute (coming soon), on-device
+    /// Foundation Models, and finally the always-available template floor.
+    /// `ModelRouter` resolves the effective chain per request from the model
+    /// preference; only available/connected backends survive, and templates always
+    /// anchor the end (design §5.2). Ads default to the house banner until an AdMob
+    /// account exists (design §8.3).
     public static func live() throws -> AppEnvironment {
         let container = try Persistence.modelContainer()
         return AppEnvironment(
             modelContainer: container,
             analytics: ConsoleAnalytics(),
             entitlements: EntitlementService(),
-            planGenerators: [FoundationModelsPlanGenerator(), TemplatePlanGenerator()],
+            planGenerators: [
+                ClaudePlanGenerator(),
+                OpenAIPlanGenerator(),
+                GeminiPlanGenerator(),
+                GrokPlanGenerator(),
+                PrivateCloudComputePlanGenerator(),
+                FoundationModelsPlanGenerator(),
+                TemplatePlanGenerator(),
+            ],
             adProvider: HouseAdProvider()
         )
     }

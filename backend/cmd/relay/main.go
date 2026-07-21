@@ -37,8 +37,17 @@ func main() {
 
 func run(logger *slog.Logger) error {
 	cfg := config.Load()
-	if cfg.JWTSecret == "" {
-		return errors.New("RELAY_JWT_SECRET is required")
+	warnings, err := cfg.Validate()
+	if err != nil {
+		return err
+	}
+	for _, w := range warnings {
+		logger.Warn("config", "issue", w)
+	}
+
+	jwksURL := cfg.AppleJWKSURL
+	if jwksURL == "" {
+		jwksURL = auth.AppleJWKSURL
 	}
 
 	st, err := store.Open(cfg.DBPath)
@@ -67,7 +76,7 @@ func run(logger *slog.Logger) error {
 	server := api.New(api.Options{
 		Store:    st,
 		Sessions: auth.NewSessionSigner([]byte(cfg.JWTSecret), 30*24*time.Hour),
-		Apple:    auth.NewAppleVerifier(auth.AppleJWKSURL, auth.AppleIssuer, "com.lukesmith.ideaspace"),
+		Apple:    auth.NewAppleVerifier(jwksURL, auth.AppleIssuer, "com.lukesmith.ideaspace"),
 		Limiter:  limiter,
 		Domain:   cfg.Domain,
 		TeamID:   cfg.APNS.TeamID,

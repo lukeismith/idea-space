@@ -122,6 +122,10 @@ public final class Attachment {
     public var expiresAt: Date?
     public var transcriptComplete: Bool = false
     public var caption: String?
+    /// Photos: JSON-encoded `ImageEnrichmentMetadata`. nil = awaiting the
+    /// enrichment sweep; ALWAYS non-nil after a sweep visit (failures write a
+    /// terminal `.failed` record) so attachments leave the queue exactly once.
+    public var enrichmentJSON: Data?
     public var idea: Idea?
     public var project: Project?
 
@@ -157,5 +161,5 @@ public final class UsageLedger {
     }
 }
 
-// Version membership: these classes are SchemaV2's models — see
+// Version membership: these classes are SchemaV3's models — see
 // SchemaVersions.swift for the version lineage and migration plan.

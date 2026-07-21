@@ -36,6 +36,17 @@ public struct ProjectDetailView: View {
     @State private var generationTask: Task<Void, Never>?
     @State private var lastClarifications: [Clarification] = []
     @State private var showReplanConfirm = false
+    /// Latest stage the v3 generator reported (contract v3); nil until the first
+    /// stage lands, so the overlay opens on its indeterminate default and no
+    /// stale stage survives into the next run.
+    @State private var generationProgress: PlanGenerationProgress?
+    /// The AI (non-template) generators for the CURRENT flow, resolved once via
+    /// `ModelRouter` when drafting begins so assessment and generation — and the
+    /// mid-generation fallback — all walk the same ordered chain.
+    @State private var activeAIChain: [any PlanGenerating] = []
+    /// Secondary line under the generating overlay's stage: the active generator's
+    /// planning label, or a brief "switching to …" note during a fallback.
+    @State private var planModelLabel: String?
 
     public init(project: Project) {
         self._project = Bindable(project)
@@ -56,7 +67,7 @@ public struct ProjectDetailView: View {
         .navigationTitle(project.status == .active ? "Project" : project.status.rawValue.capitalized)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { toolbarContent }
-        .overlay { if isGenerating { GeneratingOverlay(onCancel: cancelGeneration) } }
+        .overlay { if isGenerating { GeneratingOverlay(progress: generationProgress, modelLabel: planModelLabel, onCancel: cancelGeneration) } }
         .overlay { if isAssessing { AssessingIndicator() } }
         .overlay { CelebrationView(trigger: celebrationTrigger).allowsHitTesting(false) }
         .confirmationDialog("Mark project done?", isPresented: $showProjectDoneDialog, titleVisibility: .visible) {
@@ -337,11 +348,19 @@ public struct ProjectDetailView: View {
 
     // MARK: - Plan generation flow (two-phase, v2 plan §W2)
 
-    /// The first available non-template generator — the only kind "Draft with
-    /// AI" may use. `preferredPlanGenerator` would silently fall through to
-    /// templates, which must stay a separate, honestly-labeled path.
+    /// The per-request generator chain: `ModelRouter` orders the candidate list by
+    /// the user's model preference (and drops unavailable/disconnected backends),
+    /// then we keep only the non-template AI generators. Templates stay a separate,
+    /// honestly-labeled path, so they're filtered out here.
+    private var aiChain: [any PlanGenerating] {
+        ModelRouter.chain(from: environment.planGenerators, preference: ModelBackendPreference.current)
+            .filter { $0.isAvailable && $0.origin != .template }
+    }
+
+    /// The first AI generator that would run — the only kind "Draft with AI" may
+    /// use, and what "Draft with AI" visibility keys off (as before the router).
     private var aiGenerator: (any PlanGenerating)? {
-        environment.planGenerators.first { $0.isAvailable && $0.origin != .template }
+        aiChain.first
     }
 
     private var canDraftWithAI: Bool {
@@ -357,7 +376,10 @@ public struct ProjectDetailView: View {
         // a redundant assessment. Ignore re-entry while a phase is active.
         guard !isAssessing, !isGenerating else { return }
         generationError = nil
-        guard let generator = aiGenerator else {
+        // Resolve the chain ONCE for this whole flow so assessment, generation,
+        // and any mid-generation fallback all walk the same ordered list.
+        let chain = aiChain
+        guard let first = chain.first else {
             beginTemplateAutoMatch()
             return
         }
@@ -365,7 +387,8 @@ public struct ProjectDetailView: View {
             planSheet = .aiGate
             return
         }
-        assess(with: generator)
+        activeAIChain = chain
+        assess(with: first)
     }
 
     private func assess(with generator: any PlanGenerating) {
@@ -393,18 +416,20 @@ public struct ProjectDetailView: View {
 
     private func generateAIPlan(clarifications: [Clarification]) {
         lastClarifications = clarifications
-        guard let generator = aiGenerator else {
+        guard !activeAIChain.isEmpty else {
             beginTemplateAutoMatch()
             return
         }
-        runGeneration(with: generator, clarifications: clarifications)
+        runGeneration(clarifications: clarifications)
     }
 
     /// "Try again" re-checks the cap (matching the pre-v2 path) but does not
-    /// re-run assessment: the answers the user already gave are kept.
+    /// re-run assessment: the answers the user already gave are kept. It re-resolves
+    /// the chain in case the model preference changed since the flow began.
     private func retryGeneration() {
         generationError = nil
-        guard let generator = aiGenerator else {
+        let chain = aiChain
+        guard !chain.isEmpty else {
             beginTemplateAutoMatch()
             return
         }
@@ -412,33 +437,86 @@ public struct ProjectDetailView: View {
             planSheet = .aiGate
             return
         }
-        runGeneration(with: generator, clarifications: lastClarifications)
+        activeAIChain = chain
+        runGeneration(clarifications: lastClarifications)
     }
 
-    private func runGeneration(with generator: any PlanGenerating, clarifications: [Clarification] = []) {
+    /// Walks `activeAIChain` in order. Each generator gets ONE attempt; on a
+    /// thrown error (other than cancellation) it falls back to the next AI
+    /// generator, briefly showing a calm "switching to …" note and updating the
+    /// model label. Only when every AI generator has failed does the existing
+    /// failure alert (which offers templates) appear. The money-path is untouched:
+    /// WHO generates changed, WHEN the cap is consumed did not — acceptance still
+    /// routes through `acceptDraft`/`EntitlementService.planConsumesAICap`.
+    private func runGeneration(clarifications: [Clarification] = []) {
         generationTask?.cancel()
         planSheet = nil
         isGenerating = true
+        // Clear any stage left from a prior run so the overlay opens on its
+        // indeterminate default until the first v3 stage lands.
+        generationProgress = nil
+        let chain = activeAIChain
         let context = ideaContext(clarifications: clarifications)
         generationTask = Task {
-            do {
-                let complexity = try await generator.estimateComplexity(for: context)
-                let draft = try await generator.generatePlan(for: context, complexity: complexity)
-                if Task.isCancelled { isGenerating = false; return }
-                isGenerating = false
-                presentReview(draft)
-            } catch is CancellationError {
-                isGenerating = false
-            } catch PlanGenerationError.cancelled {
-                // User-initiated cancel; never surface it as an error.
-                isGenerating = false
-            } catch {
-                isGenerating = false
-                if !Task.isCancelled {
-                    generationError = friendlyMessage(error)
+            var lastError: Error?
+            for (index, generator) in chain.enumerated() {
+                if Task.isCancelled { break }
+                // Steady label for the generator that's about to run (this also
+                // replaces any "switching to …" note from the previous iteration).
+                planModelLabel = planningLabel(for: generator)
+                do {
+                    let complexity = try await generator.estimateComplexity(for: context)
+                    // Contract v3: the generator reports each stage as it STARTS.
+                    // The handler is @Sendable and may fire off the main actor, so
+                    // it hops back before touching view state.
+                    let draft = try await generator.generatePlan(for: context, complexity: complexity) { progress in
+                        Task { @MainActor in generationProgress = progress }
+                    }
+                    if Task.isCancelled { break }
+                    isGenerating = false
+                    generationProgress = nil
+                    planModelLabel = nil
+                    presentReview(draft)
+                    return
+                } catch is CancellationError {
+                    isGenerating = false; generationProgress = nil; planModelLabel = nil
+                    return
+                } catch PlanGenerationError.cancelled {
+                    // User-initiated cancel; never surface it as an error.
+                    isGenerating = false; generationProgress = nil; planModelLabel = nil
+                    return
+                } catch {
+                    lastError = error
+                    if Task.isCancelled { break }
+                    // Fall back to the next AI generator, if any.
+                    if index < chain.count - 1 {
+                        planModelLabel = fallbackNotice(from: generator, to: chain[index + 1])
+                        try? await Task.sleep(for: .seconds(1.2))
+                        if Task.isCancelled { break }
+                    }
                 }
             }
+            // Cancelled, or every AI generator failed.
+            isGenerating = false
+            generationProgress = nil
+            planModelLabel = nil
+            if !Task.isCancelled, let lastError {
+                generationError = friendlyMessage(lastError)
+            }
         }
+    }
+
+    /// The steady overlay caption for a generator: its backend planning label, or
+    /// the template fallback wording when a generator carries no backend id.
+    private func planningLabel(for generator: any PlanGenerating) -> String {
+        generator.backendID?.planningLabel ?? "Using a starter template"
+    }
+
+    /// Calm, no-alarm note shown briefly while a fallback swaps generators.
+    private func fallbackNotice(from: any PlanGenerating, to: any PlanGenerating) -> String {
+        let fromName = from.backendID?.displayName ?? "This model"
+        let toName = to.backendID?.displayName ?? "another model"
+        return "\(fromName) unavailable \u{2014} switching to \(toName)"
     }
 
     /// The template path never consumes the AI cap. Used by the secondary
@@ -479,6 +557,8 @@ public struct ProjectDetailView: View {
     private func cancelGeneration() {
         generationTask?.cancel()
         isGenerating = false
+        generationProgress = nil
+        planModelLabel = nil
     }
 
     private func ideaContext(clarifications: [Clarification] = []) -> IdeaContext {

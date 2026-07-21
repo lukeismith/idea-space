@@ -81,6 +81,72 @@ public enum StatsEngine {
         return counts
     }
 
+    // MARK: - Pace & forecasting (planning-fallacy guardrail, research §H2)
+
+    /// Trailing window, in calendar days, over which recent completion pace is
+    /// measured. A generalization of `weeklyCompletions`' 7-day lattice.
+    public static let paceWindowDays = 28
+
+    /// The fewest completions that must fall inside the window before a pace is
+    /// trustworthy enough to extrapolate from. Below this we return nil rather
+    /// than forecast from one or two data points — the planning-fallacy
+    /// literature debiases by anchoring on real reference data, and two points
+    /// are noise, not a reference class.
+    public static let paceMinimumSampleCount = 3
+
+    /// Recent throughput in completions per week, over the trailing
+    /// `paceWindowDays` calendar days ending on `now`'s day (in `calendar`'s
+    /// timezone). Returns nil when fewer than `paceMinimumSampleCount`
+    /// completions fall inside the window.
+    ///
+    /// This is deliberately coarse. There is NO per-step actual-duration data in
+    /// the model, so this is a throughput RATE (how many steps you have finished
+    /// per week lately), never a per-task time estimate. The fixed 4-week
+    /// denominator means a user who has only been active a few days reads
+    /// conservatively slow — which is the correct direction for a planning
+    /// fallacy guardrail (it counteracts optimism, it never inflates it).
+    public static func completionPacePerWeek(
+        completionDates: [Date],
+        calendar: Calendar,
+        now: Date
+    ) -> Double? {
+        let todayStart = calendar.startOfDay(for: now)
+        guard let windowStart = calendar.date(
+            byAdding: .day, value: -(paceWindowDays - 1), to: todayStart
+        ) else { return nil }
+
+        let count = completionDates.reduce(into: 0) { total, date in
+            let dayStart = calendar.startOfDay(for: date)
+            // Inclusive of both ends; future-dated completions are ignored.
+            if dayStart >= windowStart && dayStart <= todayStart { total += 1 }
+        }
+        guard count >= paceMinimumSampleCount else { return nil }
+
+        let weeks = Double(paceWindowDays) / 7.0
+        return Double(count) / weeks
+    }
+
+    /// A rough finish date derived ONLY from recent throughput: at
+    /// `completionsPerWeek`, when would `remainingLeaves` incomplete leaf steps
+    /// be done? Day math runs through `calendar` (DST-safe) and rounds the
+    /// needed days UP, so the estimate leans late, not early.
+    ///
+    /// Returns nil when there is no remaining work or the pace is not positive.
+    /// This is pace extrapolation, not a per-task duration promise — surface it
+    /// as a directional "around when", never a deadline.
+    public static func estimatedFinishDate(
+        remainingLeaves: Int,
+        completionsPerWeek: Double,
+        from now: Date,
+        calendar: Calendar
+    ) -> Date? {
+        guard remainingLeaves > 0, completionsPerWeek > 0 else { return nil }
+        let weeksNeeded = Double(remainingLeaves) / completionsPerWeek
+        let daysNeeded = Int((weeksNeeded * 7.0).rounded(.up))
+        let todayStart = calendar.startOfDay(for: now)
+        return calendar.date(byAdding: .day, value: daysNeeded, to: todayStart)
+    }
+
     // MARK: - Traversal
 
     private static func leaves(in nodes: [PlanNode]) -> [PlanNode] {

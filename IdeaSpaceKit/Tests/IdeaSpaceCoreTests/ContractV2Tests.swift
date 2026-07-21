@@ -78,6 +78,25 @@ struct ContractV2Tests {
         #expect(assessment.isSufficient)
         #expect(assessment.questions.isEmpty)
     }
+
+    @Test("A generator without the v3 progress variant emits exactly one stage and forwards to its v1 generatePlan")
+    func defaultProgressSingleStage() async throws {
+        // MinimalGenerator implements only the v1 `generatePlan(for:complexity:)`,
+        // so the contract's defaulted progress variant must report one stage and
+        // forward. (StageRecorder lives in StagedGenerationTests.swift.)
+        let recorder = StageRecorder()
+        let draft = try await MinimalGenerator().generatePlan(
+            for: IdeaContext(text: "fix the thing"),
+            complexity: .simple,
+            onProgress: recorder.handler
+        )
+        // Forwarded to MinimalGenerator's own v1 output (title "t").
+        #expect(draft.title == "t")
+        let stages = recorder.snapshot()
+        #expect(stages.count == 1)
+        #expect(stages[0].stageIndex == 1)
+        #expect(stages[0].stageCount == 1)
+    }
 }
 
 @Suite("Analytics v2 events")

@@ -126,9 +126,23 @@ struct AssessingIndicator: View {
 
 // MARK: - Generating overlay
 
-/// The calm progress state while a generator works.
+/// The calm progress state while a generator works. Before the first stage
+/// arrives (nil progress) — and as the resting state for single-call generators
+/// that never report — it keeps the original indeterminate spinner. Once the v3
+/// generator reports a stage it switches to honest, determinate progress: the
+/// stage description leads, a linear bar advances as stages START (so it never
+/// reaches 1.0 until the review sheet replaces this overlay), a step caption and
+/// ticks appear for multi-stage runs, and a quiet line sets the expected wait.
 struct GeneratingOverlay: View {
+    let progress: PlanGenerationProgress?
+    /// Which backend is doing the work right now (e.g. "Planning with Claude"),
+    /// or a brief "switching to …" note during a fallback. Sits under the stage
+    /// description; nil hides the line. "Using a starter template" is the caller's
+    /// wording for a generator with no backend id.
+    var modelLabel: String? = nil
     let onCancel: () -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {
@@ -136,18 +150,97 @@ struct GeneratingOverlay: View {
                 .fill(.ultraThinMaterial)
                 .ignoresSafeArea()
             VStack(spacing: Theme.Spacing.l) {
-                ProgressView()
-                    .controlSize(.large)
-                    .tint(Theme.accent)
-                Text("Sketching your plan\u{2026}")
-                    .font(Theme.Font.headline)
-                    .foregroundStyle(Theme.primaryText)
+                if let progress {
+                    staged(progress)
+                } else {
+                    indeterminate
+                }
+                if let modelLabel {
+                    Text(modelLabel)
+                        .font(Theme.Font.footnote)
+                        .foregroundStyle(Theme.secondaryText)
+                        .multilineTextAlignment(.center)
+                        .transition(.opacity)
+                        .accessibilityIdentifier("plan.modelLabel")
+                }
                 Button("Cancel", action: onCancel)
                     .buttonStyle(.bordered)
                     .tint(Theme.secondaryText)
             }
             .padding(Theme.Spacing.xl)
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: modelLabel)
         }
+    }
+
+    /// The original calm spinner: shown until the first stage lands.
+    private var indeterminate: some View {
+        VStack(spacing: Theme.Spacing.l) {
+            ProgressView()
+                .controlSize(.large)
+                .tint(Theme.accent)
+            Text("Sketching your plan\u{2026}")
+                .font(Theme.Font.headline)
+                .foregroundStyle(Theme.primaryText)
+        }
+    }
+
+    private func staged(_ progress: PlanGenerationProgress) -> some View {
+        VStack(spacing: Theme.Spacing.m) {
+            Text(progress.stageDescription)
+                .font(Theme.Font.headline)
+                .foregroundStyle(Theme.primaryText)
+                .multilineTextAlignment(.center)
+
+            ProgressView(value: fraction(of: progress))
+                .progressViewStyle(.linear)
+                .tint(Theme.accent)
+                .frame(maxWidth: 240)
+                .animation(reduceMotion ? nil : .easeInOut(duration: 0.35), value: fraction(of: progress))
+
+            if progress.stageCount > 1 {
+                stageTicks(progress)
+                Text("Step \(progress.stageIndex) of \(progress.stageCount)")
+                    .font(Theme.Font.footnote)
+                    .foregroundStyle(Theme.secondaryText)
+                    .monospacedDigit()
+            }
+
+            Text("Usually takes under a minute")
+                .font(Theme.Font.caption)
+                .foregroundStyle(Theme.secondaryText)
+        }
+        // VoiceOver reads the stage as one element and re-reads it when the label
+        // changes; the child controls' own announcements are suppressed.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(voiceOverLabel(for: progress))
+    }
+
+    /// Tiny per-stage ticks, filled through the stage in progress. Hidden from
+    /// VoiceOver — the combined label already announces "step N of M".
+    private func stageTicks(_ progress: PlanGenerationProgress) -> some View {
+        HStack(spacing: Theme.Spacing.xs) {
+            ForEach(Array(0..<progress.stageCount), id: \.self) { index in
+                Capsule()
+                    .fill(index < progress.stageIndex ? Theme.accent : Theme.accentSoft)
+                    .frame(width: 18, height: 4)
+            }
+        }
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.35), value: progress.stageIndex)
+        .accessibilityHidden(true)
+    }
+
+    /// Completed stages over total. A stage is reported when it STARTS, so this
+    /// is `(stageIndex - 1) / stageCount`, clamped, and honestly short of 1.0.
+    private func fraction(of progress: PlanGenerationProgress) -> Double {
+        guard progress.stageCount > 0 else { return 0 }
+        let completed = Double(progress.stageIndex - 1) / Double(progress.stageCount)
+        return min(max(completed, 0), 1)
+    }
+
+    private func voiceOverLabel(for progress: PlanGenerationProgress) -> String {
+        progress.stageCount > 1
+            ? "\(progress.stageDescription), step \(progress.stageIndex) of \(progress.stageCount)"
+            : progress.stageDescription
     }
 }
 
@@ -406,6 +499,33 @@ struct AIGateSheet: View {
 #Preview("Assessing indicator") {
     AssessingIndicator()
         .background(Theme.background)
+}
+
+#Preview("Generating — indeterminate") {
+    GeneratingOverlay(progress: nil, modelLabel: "Planning with Claude", onCancel: {})
+        .background(Theme.background)
+}
+
+#Preview("Generating — staged") {
+    GeneratingOverlay(
+        progress: PlanGenerationProgress(
+            stageIndex: 2, stageCount: 4, stageDescription: "Mapping the journey"
+        ),
+        modelLabel: "Planning with Claude",
+        onCancel: {}
+    )
+    .background(Theme.background)
+}
+
+#Preview("Generating — falling back") {
+    GeneratingOverlay(
+        progress: PlanGenerationProgress(
+            stageIndex: 1, stageCount: 4, stageDescription: "Mapping the journey"
+        ),
+        modelLabel: "Claude unavailable \u{2014} switching to On-device",
+        onCancel: {}
+    )
+    .background(Theme.background)
 }
 
 #Preview("Draft review") {

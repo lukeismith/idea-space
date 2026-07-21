@@ -3,6 +3,8 @@ package api
 import (
 	"io"
 	"net/http"
+	"runtime/debug"
+	"sync"
 )
 
 func (s *Server) handleHealthz(w http.ResponseWriter, r *http.Request) {
@@ -12,6 +14,36 @@ func (s *Server) handleHealthz(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 	io.WriteString(w, "ok")
+}
+
+// buildInfo is read once from the embedded module metadata. When the binary is
+// built from a git checkout (as deploy.sh does) Go records the VCS revision,
+// commit time, and a dirty flag automatically — no ldflags plumbing needed.
+var buildInfo = sync.OnceValue(func() map[string]string {
+	info := map[string]string{"go": "unknown", "revision": "unknown"}
+	bi, ok := debug.ReadBuildInfo()
+	if !ok {
+		return info
+	}
+	info["go"] = bi.GoVersion
+	for _, s := range bi.Settings {
+		switch s.Key {
+		case "vcs.revision":
+			info["revision"] = s.Value
+		case "vcs.time":
+			info["time"] = s.Value
+		case "vcs.modified":
+			info["modified"] = s.Value
+		}
+	}
+	return info
+})
+
+// handleVersion reports what is actually running, so a post-deploy check can
+// confirm the new binary landed. It is intentionally outside /v1/ — the frozen
+// client contract governs that surface; this is an operator convenience.
+func (s *Server) handleVersion(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, buildInfo())
 }
 
 func (s *Server) handleAASA(w http.ResponseWriter, r *http.Request) {

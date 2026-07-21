@@ -2,42 +2,62 @@ import SwiftUI
 import IdeaSpaceCore
 
 /// The "physically recorded progress" surface (charter §4, research implication
-/// 4 / Harkin 2016): a weekly-completion mini-chart, per-project progress rings,
-/// and a streak explainer. Rendered at the bottom of Today so a check-off is
-/// visibly consequential — the week bar grows and the ring advances in place.
+/// 4 / Harkin 2016): a single card holding the weekly-completion mini-chart and
+/// a running weekly total, with a streak explainer as a footnote beneath it.
+/// Rendered at the bottom of Today so a check-off is visibly consequential — the
+/// week bar grows and the total ticks up in place. Per-project progress now
+/// lives on the Today rows themselves, not here.
 ///
-/// A dumb view: it derives nothing it isn't handed except per-project leaf
-/// counts. All streak/week math is `StatsEngine`, computed by the caller.
+/// A dumb view: all streak/week math is `StatsEngine`, computed by the caller.
 struct ProgressSection: View {
-    let projects: [Project]
     let weeklyCounts: [Int]
     let streak: Int
     let today: Date
 
-    private var projectsWithPlans: [Project] {
-        projects.filter { TodayPlanMath.leafCounts(for: $0).total > 0 }
-    }
+    private var weekTotal: Int { weeklyCounts.reduce(0, +) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.m) {
-            sectionHeader("This week")
-            WeekChart(counts: weeklyCounts, today: today)
-
-            if !projectsWithPlans.isEmpty {
-                sectionHeader("Progress")
-                    .padding(.top, Theme.Spacing.xs)
-                VStack(spacing: Theme.Spacing.xs) {
-                    ForEach(projectsWithPlans, id: \.id) { project in
-                        ProjectProgressRow(project: project)
-                    }
-                }
-            }
+            weekCard
 
             if streak >= 2 {
                 streakExplainer
-                    .padding(.top, Theme.Spacing.xs)
             }
         }
+    }
+
+    /// The one card: "THIS WEEK" header + seven-day bars on the left, a bold
+    /// running total on the right.
+    private var weekCard: some View {
+        HStack(alignment: .center, spacing: Theme.Spacing.m) {
+            VStack(alignment: .leading, spacing: Theme.Spacing.s) {
+                sectionHeader("This week")
+                WeekChart(counts: weeklyCounts, today: today)
+            }
+            weekTotalFigure
+        }
+        .padding(Theme.Spacing.m)
+        .background(
+            Theme.surface,
+            in: RoundedRectangle(cornerRadius: Theme.Radius.large, style: .continuous)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: Theme.Radius.large, style: .continuous)
+                .strokeBorder(Theme.separator, lineWidth: 1)
+        )
+    }
+
+    private var weekTotalFigure: some View {
+        VStack(alignment: .trailing, spacing: 0) {
+            Text("\(weekTotal) \(weekTotal == 1 ? "step" : "steps")")
+                .font(.system(.title2, weight: .bold))
+                .monospacedDigit()
+                .foregroundStyle(Theme.primaryText)
+            Text("this week")
+                .font(Theme.Font.caption)
+                .foregroundStyle(Theme.secondaryText)
+        }
+        .accessibilityElement(children: .combine)
     }
 
     private func sectionHeader(_ title: String) -> some View {
@@ -70,7 +90,7 @@ struct ProgressSection: View {
 
 /// Seven capsules, oldest → today, height scaled to the busiest day. Today's bar
 /// carries the accent so the eye lands on "today's contribution"; it grows under
-/// the spring when a step is checked off.
+/// the spring when a step is checked off. Weekday initials sit under each bar.
 private struct WeekChart: View {
     let counts: [Int]
     let today: Date
@@ -121,46 +141,12 @@ private struct WeekChart: View {
     }
 }
 
-// MARK: - Per-project progress row
-
-private struct ProjectProgressRow: View {
-    let project: Project
-
-    private var counts: (done: Int, total: Int) { TodayPlanMath.leafCounts(for: project) }
-
-    var body: some View {
-        HStack(spacing: Theme.Spacing.m) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(project.title)
-                    .font(Theme.Font.callout)
-                    .foregroundStyle(Theme.primaryText)
-                    .lineLimit(1)
-                Text("\(counts.done)/\(counts.total) steps")
-                    .font(Theme.Font.footnote)
-                    .monospacedDigit()
-                    .foregroundStyle(Theme.secondaryText)
-            }
-            Spacer(minLength: Theme.Spacing.s)
-            ProgressRing(
-                progress: StatsEngine.progress(for: project),
-                size: 34,
-                lineWidth: 4,
-                showsPercent: false
-            )
-        }
-        .padding(.vertical, Theme.Spacing.xs)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(project.title)
-        .accessibilityValue("\(counts.done) of \(counts.total) steps done")
-    }
-}
-
 // MARK: - Leaf math
 
 /// Completed / total leaf tasks for a whole project — the same leaf definition
 /// `StatsEngine` uses (a node with no children is a leaf), lifted to the view
-/// layer so Today can distinguish "all steps done" from "no plan yet" and label
-/// the progress rows. Not engine logic; presentation glue.
+/// layer so Today can distinguish "all steps done" from "no plan yet" and drive
+/// the per-row progress rings. Not engine logic; presentation glue.
 enum TodayPlanMath {
     static func leafCounts(for project: Project) -> (done: Int, total: Int) {
         var done = 0
@@ -183,10 +169,9 @@ enum TodayPlanMath {
 
 #if DEBUG
 #Preview("ProgressSection") {
-    let (container, project, _) = PreviewSampleData.kitchenProject()
+    let (container, _, _) = PreviewSampleData.kitchenProject()
     return ScrollView {
         ProgressSection(
-            projects: [project],
             weeklyCounts: [0, 2, 1, 4, 0, 3, 2],
             streak: 4,
             today: .now

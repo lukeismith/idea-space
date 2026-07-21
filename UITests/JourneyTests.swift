@@ -268,11 +268,19 @@ final class JourneyTests: XCTestCase {
         if gardenCard.waitForExistence(timeout: 5) && gardenCard.isHittable {
             gardenCard.tap()
         }
-        if !app.buttons["Plan a Project"].waitForExistence(timeout: 6) {
-            // Fallback: the card was outside the viewport — open via list mode.
+        // Scattered board cards can overlap enough that the tap lands on a
+        // sibling on top (a real run opened the voice idea here). Verify the
+        // detail that opened is actually the garden idea; if not — or if nothing
+        // opened — fall back to deterministic list mode.
+        let gardenBody = app.staticTexts
+            .containing(NSPredicate(format: "label CONTAINS[c] %@", "raised garden bed")).firstMatch
+        let opened = app.buttons["Plan a Project"].waitForExistence(timeout: 6)
+        if !opened || !gardenBody.exists {
+            if opened { app.navigationBars.buttons.firstMatch.tap() } // wrong idea — back out
             let listToggle = app.buttons["Switch to list view"]
             if listToggle.waitForExistence(timeout: 3) { listToggle.tap() }
             XCTAssertTrue(tapCellContaining(app, "raised garden bed"), "Text idea not reachable via board or list")
+            XCTAssertTrue(gardenBody.waitForExistence(timeout: 6), "Garden idea detail did not open from list mode")
         }
         // Idea detail — the Plan a Project action is the anchor.
         XCTAssertTrue(app.buttons["Plan a Project"].waitForExistence(timeout: 8), "Idea detail did not open")
@@ -435,10 +443,19 @@ final class JourneyTests: XCTestCase {
         snap(app, "20-stats-progress")
     }
 
-    // MARK: 12. Library → template detail → start project
+    // MARK: 12. Library (now a Settings row) → template detail → start project
 
     @MainActor private func library(_ app: XCUIApplication) {
-        goToTab(app, "Library")
+        // Library is no longer a tab — it's the "Starter Projects" row inside
+        // Settings, sitting low in the form between the Import section and About.
+        // Tapping it pushes the same Library screen (title "Library", template
+        // cards), so the card → detail → start-project flow below is unchanged.
+        goToTab(app, "Settings")
+        let libraryLink = anyElement(app, id: "settings.libraryLink")
+        _ = scrollTo(app, libraryLink)
+        XCTAssertTrue(libraryLink.waitForExistence(timeout: 8), "Starter Projects row missing from Settings")
+        libraryLink.tap()
+
         let cards = app.buttons.matching(identifier: "library.templateCard")
         XCTAssertTrue(waitForCount(cards, atLeast: 1, timeout: 10), "No templates in library")
         snap(app, "21-library")
@@ -476,6 +493,47 @@ final class JourneyTests: XCTestCase {
         XCTAssertTrue(aiToggle.waitForExistence(timeout: 8), "AI assistance toggle missing from Settings")
         snap(app, "25-settings-ai-toggle")
 
+        // v2: with AI assistance ON (its shipped default) the "AI Model" area
+        // renders directly below the toggle — a model picker plus a Connect
+        // Claude button. Claude is never connected in E2E (no network is
+        // touched), so the connect affordance, not a connected state, must show.
+        let modelPicker = anyElement(app, id: "settings.modelPicker")
+        _ = scrollTo(app, modelPicker)
+        XCTAssertTrue(
+            modelPicker.waitForExistence(timeout: 8),
+            "Model picker missing below the AI toggle while AI assistance is ON"
+        )
+        let claudeConnect = anyElement(app, id: "settings.claudeConnect")
+        _ = scrollTo(app, claudeConnect)
+        XCTAssertTrue(
+            claudeConnect.waitForExistence(timeout: 8),
+            "Connect Claude button missing while AI assistance is ON (Claude is unconnected in E2E)"
+        )
+        snap(app, "35-settings-ai-model")
+
+        // Turning AI assistance OFF must hide the whole AI Model area — the
+        // model picker disappears with it. Tapping a SwiftUI toggle element's
+        // CENTER lands on its label and flips nothing (a real run proved it):
+        // setSwitch targets the switch knob at the trailing edge and verifies
+        // the flip took via the accessibility value.
+        let aiSwitch = app.switches["settings.aiAssistToggle"].firstMatch
+        _ = scrollTo(app, aiToggle)
+        setSwitch(aiSwitch, fallback: aiToggle, to: false)
+        XCTAssertFalse(
+            modelPicker.waitForExistence(timeout: 3),
+            "Model picker still present after AI assistance was turned OFF"
+        )
+
+        // Turn AI assistance back ON — the model area returns. The toggle MUST
+        // end this test ON: later tests and the shipped default depend on it
+        // (same restore-state discipline as the tier override at the end).
+        _ = scrollTo(app, aiToggle)
+        setSwitch(aiSwitch, fallback: aiToggle, to: true)
+        XCTAssertTrue(
+            modelPicker.waitForExistence(timeout: 8),
+            "Model picker did not return after AI assistance was turned back ON"
+        )
+
         // Buddy features ship flag-OFF: none of their UI may render. Existence
         // checks cover the whole Settings form regardless of scroll position.
         XCTAssertFalse(app.staticTexts["Accountability buddy"].exists, "Buddy section visible despite flag off")
@@ -499,20 +557,27 @@ final class JourneyTests: XCTestCase {
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.55)).tap() // dismiss menu
         hold(0.5)
 
-        // Switch to Basic and confirm the house ad appears (the Idea Space
-        // board mounts the inbox ad slot along its bottom edge).
+        // Switch to Basic and confirm the house ad appears. The Pro-upgrade
+        // house ad now mounts ONLY at the very bottom of the Today screen's
+        // scroll content (below the weekly strip / stats) — it was removed from
+        // the Idea Space board and the Projects list. It still self-gates by
+        // tier: visible on Basic, absent on Trial/Pro.
         goToTab(app, "Settings")
         setTierOverride(app, "Basic")
-        goToTab(app, "Idea Space")
-        if !adBanner(app).waitForExistence(timeout: 8) {
-            // The project list always mounts the ad slot even when empty.
-            goToTab(app, "Projects")
-            _ = adBanner(app).waitForExistence(timeout: 8)
-        }
-        XCTAssertTrue(adBanner(app).exists, "House ad banner did not appear on Basic tier")
+
+        // Today is a scroll view and the ad sits strictly below every existing
+        // row, so swipe up to the bottom before asserting the banner is there.
+        goToTab(app, "Today")
+        app.swipeUp()
+        app.swipeUp()
+        XCTAssertTrue(
+            adBanner(app).waitForExistence(timeout: 8),
+            "House ad banner did not appear at the bottom of Today on Basic tier"
+        )
         snap(app, "26-basic-ad-banner")
 
-        // The house ad is itself the upsell — tapping it opens the paywall.
+        // The house ad is itself the upsell — tapping it (from the Today
+        // placement) opens the paywall.
         adBanner(app).tap()
         XCTAssertTrue(
             app.staticTexts["idea-space Pro"].waitForExistence(timeout: 8)
@@ -529,10 +594,25 @@ final class JourneyTests: XCTestCase {
         let close = app.buttons["Close"]
         if close.waitForExistence(timeout: 3) { close.tap() }
 
-        // Switch to Pro; the banner should be gone.
+        // Removal coverage: still on Basic, the ad must NOT mount on the Idea
+        // Space board or the Projects list any more — Today is now its only home.
+        goToTab(app, "Idea Space")
+        XCTAssertFalse(
+            adBanner(app).waitForExistence(timeout: 3),
+            "House ad still mounted on the Idea Space board after the move to Today"
+        )
+        goToTab(app, "Projects")
+        XCTAssertFalse(
+            adBanner(app).waitForExistence(timeout: 3),
+            "House ad still mounted on the Projects list after the move to Today"
+        )
+
+        // Switch to Pro; the banner should be gone from Today too.
         goToTab(app, "Settings")
         setTierOverride(app, "Pro")
-        goToTab(app, "Idea Space")
+        goToTab(app, "Today")
+        app.swipeUp()
+        app.swipeUp()
         hold(1.0)
         XCTAssertFalse(adBanner(app).waitForExistence(timeout: 3), "House ad still visible on Pro tier")
         snap(app, "28-pro-no-ad")
@@ -542,7 +622,9 @@ final class JourneyTests: XCTestCase {
         setTierOverride(app, "Off (live)")
     }
 
-    /// The Basic-tier house-ad banner, wherever it is mounted.
+    /// The Basic-tier house-ad banner. It now mounts only at the bottom of the
+    /// Today scroll content; this label match is location-agnostic, so it also
+    /// backs the negative checks that it is absent elsewhere and on Pro.
     @MainActor private func adBanner(_ app: XCUIApplication) -> XCUIElement {
         app.descendants(matching: .any)
             .matching(NSPredicate(format: "label CONTAINS[c] 'Unlimited AI plans, no ads'")).firstMatch
@@ -651,6 +733,62 @@ final class JourneyTests: XCTestCase {
         snap(app, "32-notes-import-guide")
     }
 
+    // MARK: - 6. Search: faux search bar → full-screen search → result → detail
+
+    /// Search is no longer a tab. Each root screen (Today / Idea Space /
+    /// Projects) pins a tappable faux search bar ("search.bar"); tapping it opens
+    /// a full-screen search view with a real, auto-focused `.searchable` field.
+    /// Results are user ideas and projects only (no templates).
+    ///
+    /// `test1FullJourney` typed and saved the idea "Build a raised garden bed for
+    /// the backyard" in `captureText` (asserted to persist in `ideasBoard`) and
+    /// then promoted it via `promoteAndManualPlan`, so the substring "garden bed"
+    /// is guaranteed to match at least one result row (the idea, its project, or
+    /// both).
+    @MainActor
+    func test6Search() throws {
+        let app = XCUIApplication()
+        app.launch()
+
+        // Open search from the Today root's pinned faux search bar.
+        goToTab(app, "Today")
+        let searchBar = anyElement(app, id: "search.bar")
+        XCTAssertTrue(searchBar.waitForExistence(timeout: 10), "Faux search bar missing from Today")
+        searchBar.tap()
+
+        // The full-screen search view auto-focuses a real `.searchable` field.
+        let field = app.searchFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 8), "Full-screen search field did not appear")
+        field.tap()
+        field.typeText("garden bed")
+        // Results resolve as you type after a ~250ms debounce — settle, then wait
+        // on the rows rather than a fixed hold.
+        hold(0.6)
+
+        let results = app.descendants(matching: .any).matching(identifier: "search.resultRow")
+        XCTAssertTrue(waitForCount(results, atLeast: 1, timeout: 10), "No search results for 'garden bed'")
+        snap(app, "33-search-results")
+
+        // Open the first result. An idea opens its detail (the "Plan a Project"
+        // action is the anchor); a project opens its plan tree (`plan.taskRow`).
+        results.element(boundBy: 0).tap()
+        XCTAssertTrue(
+            expectAny([
+                app.buttons["Plan a Project"],
+                app.buttons.matching(identifier: "plan.taskRow").firstMatch,
+                app.navigationBars.firstMatch
+            ], timeout: 12),
+            "Detail screen did not open from the search result"
+        )
+        hold(0.5)
+        snap(app, "34-search-detail")
+
+        // Close the search surface if its dismiss control is still reachable —
+        // after pushing a detail it may be replaced by a back button.
+        let close = app.buttons["search.close"]
+        if close.exists && close.isHittable { close.tap() }
+    }
+
     // MARK: - Small utilities
 
     @MainActor private func dismissSheetIfPresent(_ app: XCUIApplication) {
@@ -659,6 +797,24 @@ final class JourneyTests: XCTestCase {
     }
 
     /// Wait until any of the elements exists.
+    /// Flips a SwiftUI toggle to the requested state and asserts it took.
+    /// Tapping a toggle element's center lands on its LABEL, which flips
+    /// nothing; the switch knob lives at the trailing edge, so tap there and
+    /// confirm via the accessibility value ("1"/"0"), retrying once nearer the
+    /// edge if the first geometry missed.
+    @MainActor private func setSwitch(_ preferred: XCUIElement, fallback: XCUIElement, to on: Bool) {
+        let element = preferred.exists ? preferred : fallback
+        let want = on ? "1" : "0"
+        if (element.value as? String) == want { return }
+        element.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        hold(0.5)
+        if (element.value as? String) != want {
+            element.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)).tap()
+            hold(0.5)
+        }
+        XCTAssertEqual(element.value as? String, want, "AI toggle did not flip \(on ? "ON" : "OFF")")
+    }
+
     @MainActor private func expectAny(_ elements: [XCUIElement], timeout: TimeInterval) -> Bool {
         let deadline = Date().addingTimeInterval(timeout)
         while Date() < deadline {

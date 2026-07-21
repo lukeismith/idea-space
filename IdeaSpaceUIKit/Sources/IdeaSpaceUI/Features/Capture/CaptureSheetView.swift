@@ -301,6 +301,10 @@ public struct CaptureSheetView: View {
         guard let imageData else { return }
         let trimmedCaption = caption.trimmingCharacters(in: .whitespacesAndNewlines)
         guard save(.photo(imageData: imageData, caption: trimmedCaption.isEmpty ? nil : trimmedCaption), source: .photo) else { return }
+        // Enrich the new photo right away — share-extension captures are
+        // covered by the scene-active sweep instead (Vision inside the
+        // extension's memory budget is not worth the risk).
+        ImageEnrichmentService.sweep(context: modelContext)
         dismiss()
     }
 

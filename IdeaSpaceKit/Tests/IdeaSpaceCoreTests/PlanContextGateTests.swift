@@ -123,4 +123,81 @@ struct PlanContextGateTests {
     func resolutionFallsBackWhenModelEmpty() {
         #expect(PlanContextGate.resolvedQuestions(fromModel: []) == PlanContextGate.fallbackQuestions)
     }
+
+    @Test("Fallback question placeholders carry no invented numbers")
+    func fallbackPlaceholdersDigitFree() {
+        for question in PlanContextGate.fallbackQuestions {
+            let hasDigit = (question.placeholder ?? "").contains(where: \.isNumber)
+            #expect(!hasDigit)
+        }
+    }
+
+    // MARK: - isSparse truth table (founder rubric, 2026-07-19)
+
+    @Test("isSparse is true exactly when the gate fires and nothing was answered", arguments: [
+        "Hang an address sign", "Build a bookshelf", "Fix the squeaky door", "Plant a herb garden",
+    ])
+    func bareTitlesAreSparse(text: String) {
+        let idea = IdeaContext(text: text)
+        #expect(PlanContextGate.isSparse(idea))
+        #expect(PlanContextGate.requiresClarification(idea))   // the two agree on a bare title
+    }
+
+    @Test("A rich single-line idea is not sparse")
+    func richIsNotSparse() {
+        let idea = IdeaContext(text: "Paint the 12x14 ft bedroom dark green; walls beige, budget about $150")
+        #expect(!PlanContextGate.isSparse(idea))
+    }
+
+    @Test("An answered clarification makes the idea non-sparse ('Just draft it' still empty stays sparse)")
+    func clarificationClearsSparse() {
+        let bare = IdeaContext(text: "Hang an address sign")
+        #expect(PlanContextGate.isSparse(bare))   // empty clarifications = "Just draft it"
+
+        let answered = IdeaContext(
+            text: "Hang an address sign",
+            clarifications: [Clarification(question: "How big?", answer: "one sign by the door")]
+        )
+        #expect(!PlanContextGate.isSparse(answered))
+    }
+
+    @Test("A transcript or photo caption makes the idea non-sparse")
+    func mediaClearsSparse() {
+        #expect(!PlanContextGate.isSparse(IdeaContext(text: "Hang an address sign", transcript: "brass numbers on brick")))
+        #expect(!PlanContextGate.isSparse(IdeaContext(text: "Hang an address sign", photoCaption: "brick wall by a door")))
+    }
+
+    // MARK: - Placeholder number sanitization
+
+    @Test("A placeholder inventing a number the user never gave is dropped; the prompt stays")
+    func sanitizeDropsInventedNumber() {
+        let assessment = PlanAssessment(isSufficient: false, questions: [
+            ClarifyingQuestion(prompt: "What is your budget?", placeholder: "$100"),
+            ClarifyingQuestion(prompt: "What surface?", placeholder: "bare wood"),
+        ])
+        let cleaned = PlanContextGate.sanitizingInventedNumbers(in: assessment, for: IdeaContext(text: "Fix the squeaky door"))
+        #expect(cleaned.questions[0].prompt == "What is your budget?")
+        #expect(cleaned.questions[0].placeholder == nil)     // "$100" invented → dropped
+        #expect(cleaned.questions[1].placeholder == "bare wood")  // digit-free → kept
+    }
+
+    @Test("A placeholder echoing a number the user DID give is kept")
+    func sanitizeKeepsGroundedNumber() {
+        let idea = IdeaContext(text: "Paint the 12x14 ft bedroom, budget $150")
+        let assessment = PlanAssessment(isSufficient: false, questions: [
+            ClarifyingQuestion(prompt: "Confirm the size?", placeholder: "12x14"),
+            ClarifyingQuestion(prompt: "Confirm the budget?", placeholder: "$150"),
+            ClarifyingQuestion(prompt: "A made-up one?", placeholder: "about $999"),
+        ])
+        let cleaned = PlanContextGate.sanitizingInventedNumbers(in: assessment, for: idea)
+        #expect(cleaned.questions[0].placeholder == "12x14")   // 12,14 in input → kept
+        #expect(cleaned.questions[1].placeholder == "$150")    // 150 in input → kept
+        #expect(cleaned.questions[2].placeholder == nil)       // 999 invented → dropped
+    }
+
+    @Test("numberRuns extracts maximal digit runs")
+    func numberRunsExtraction() {
+        #expect(PlanContextGate.numberRuns(in: "12x14 ft, $150") == ["12", "14", "150"])
+        #expect(PlanContextGate.numberRuns(in: "no numbers here").isEmpty)
+    }
 }

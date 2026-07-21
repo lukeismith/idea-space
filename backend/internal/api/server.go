@@ -2,6 +2,8 @@ package api
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"log/slog"
 	"net/http"
 	"strings"
@@ -68,6 +70,7 @@ func New(o Options) *Server {
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", s.handleHealthz)
+	mux.HandleFunc("GET /version", s.handleVersion)
 	mux.HandleFunc("GET /.well-known/apple-app-site-association", s.handleAASA)
 	mux.HandleFunc("GET /invite/{code}", s.handleInvitePage)
 	mux.HandleFunc("POST /v1/auth/apple", s.handleAuthApple)
@@ -143,17 +146,37 @@ func (r *statusRecorder) WriteHeader(code int) {
 	r.ResponseWriter.WriteHeader(code)
 }
 
-// logged emits one structured access-log line per request.
+// logged emits one structured access-log line per request, tagged with a
+// request ID. An upstream X-Request-ID (e.g. from Caddy) is honored so a single
+// ID threads through the whole chain; otherwise one is minted here. The ID is
+// echoed in the response header so a client hitting an error can quote it.
 func (s *Server) logged(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := s.now()
+		reqID := r.Header.Get("X-Request-ID")
+		if reqID == "" {
+			reqID = newRequestID()
+		}
+		w.Header().Set("X-Request-ID", reqID)
 		rec := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
 		next.ServeHTTP(rec, r)
 		s.logger.Info("request",
+			"request_id", reqID,
 			"method", r.Method,
 			"path", r.URL.Path,
 			"status", rec.status,
 			"duration_ms", time.Since(start).Milliseconds(),
 		)
 	})
+}
+
+// newRequestID returns a short random hex token for request correlation. On the
+// vanishingly unlikely rand failure it returns a fixed sentinel rather than
+// panicking — a log tag is not worth taking a request down for.
+func newRequestID() string {
+	var b [8]byte
+	if _, err := rand.Read(b[:]); err != nil {
+		return "reqid-unavailable"
+	}
+	return hex.EncodeToString(b[:])
 }

@@ -234,6 +234,18 @@ ssh root@<vps-ip> 'systemctl enable relay litestream caddy'
 
 ### 6. Verify (~5 min)
 
+The repo ships a smoke checker that asserts every operational invariant in one
+shot — health probe, build info, AASA served as JSON with the right applinks
+shape, and the contract's 401 envelope on unauthenticated API calls:
+
+```bash
+go run ./cmd/relayctl -api https://api.<domain> -apex https://<domain>
+```
+
+Exit 0 means every check passed (WARN lines are tolerated); exit 1 lists what
+failed. It needs no credentials and is safe against a live host. Manual
+fallback if you'd rather eyeball it:
+
 ```bash
 curl -s https://api.<domain>/healthz                                   # -> ok
 curl -s https://<domain>/.well-known/apple-app-site-association | jq   # applinks JSON

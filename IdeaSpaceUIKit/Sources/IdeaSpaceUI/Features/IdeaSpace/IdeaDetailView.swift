@@ -19,6 +19,7 @@ struct IdeaDetailView: View {
     @State private var titleSuggestion: String?
     @State private var tagSuggestions: [String] = []
     @State private var showPaywall = false
+    @State private var inspectingPhoto: Attachment?
 
     var body: some View {
         ScrollView {
@@ -39,6 +40,9 @@ struct IdeaDetailView: View {
         .navigationTitle(idea.title ?? "Idea")
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showPaywall) { PaywallView() }
+        .sheet(item: $inspectingPhoto) { attachment in
+            ImageEnrichmentDetailView(attachment: attachment)
+        }
         .task {
             guard !suggestionsLoaded else { return }
             suggestionsLoaded = true
@@ -147,7 +151,23 @@ struct IdeaDetailView: View {
                 .scaledToFit()
                 .frame(maxWidth: .infinity)
                 .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.large, style: .continuous))
+                .overlay(alignment: .topTrailing) {
+                    Button {
+                        inspectingPhoto = photoAttachment
+                    } label: {
+                        Image(systemName: "info.circle.fill")
+                            .font(.system(size: 22))
+                            .foregroundStyle(.white, .black.opacity(0.4))
+                            .padding(Theme.Spacing.s)
+                    }
+                    .accessibilityLabel("Image details")
+                    .accessibilityIdentifier("ideaDetail.imageDetails")
+                }
         }
+    }
+
+    private var photoAttachment: Attachment? {
+        idea.attachments?.first { $0.type == .photo && $0.data != nil }
     }
 
     @ViewBuilder

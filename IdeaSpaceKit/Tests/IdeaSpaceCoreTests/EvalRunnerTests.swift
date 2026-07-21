@@ -73,9 +73,11 @@ private struct AlwaysAskingGenerator: PlanGenerating {
 
 @Suite("Eval harness")
 struct EvalRunnerTests {
-    @Test("Fixture set holds exactly 20 non-empty ideas")
+    @Test("Fixture set holds exactly 23 non-empty ideas")
     func fixtureCount() {
-        #expect(EvalFixtures.ideas.count == 20)
+        // 20 DIY fixtures + 3 founder-pain cases (big/vague/multi-month) added
+        // to exercise the staged complex path.
+        #expect(EvalFixtures.ideas.count == 23)
         #expect(EvalFixtures.ideas.allSatisfy { !$0.trimmingCharacters(in: .whitespaces).isEmpty })
     }
 
@@ -88,11 +90,14 @@ struct EvalRunnerTests {
             #expect(sheet.contains("## \(index). "))
         }
         // Grading prompts and checklist markers appear once per idea.
-        #expect(sheet.components(separatedBy: "Would execute?").count - 1 == 20)
-        #expect(sheet.components(separatedBy: "Edits needed:").count - 1 == 20)
+        #expect(sheet.components(separatedBy: "Would execute?").count - 1 == 23)
+        #expect(sheet.components(separatedBy: "Edits needed:").count - 1 == 23)
         #expect(sheet.contains("- [ ] "))
         #expect(sheet.contains("Materials & tools"))
         #expect(sheet.contains("engine") || sheet.contains("Engine"))
+        // Per-milestone step counts are printed so staged output is gradeable.
+        #expect(sheet.contains("**Structure:**"))
+        #expect(sheet.contains("steps per milestone:"))
     }
 
     @Test("Complex drafts render milestone headings")

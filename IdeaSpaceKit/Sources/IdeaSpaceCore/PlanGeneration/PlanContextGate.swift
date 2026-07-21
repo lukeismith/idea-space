@@ -28,6 +28,18 @@ public enum PlanContextGate {
     /// answered (or skipped via "Just draft it"), so the gate goes quiet — this
     /// is what prevents an infinite question loop and keeps "Just draft it"
     /// working.
+    /// Sparse context (founder rubric, 2026-07-19): the clarification gate fired
+    /// AND the user answered nothing ("Just draft it"). Such a plan must read as
+    /// a rough, decision-first template — no invented specifics, no per-step
+    /// effort — because there is nothing concrete to plan from. Defined here so
+    /// every prompt surface (`PromptBuilder`) and the deterministic draft policy
+    /// (`PlanDraftPolicy`) agree on one meaning of "sparse", and so all backends
+    /// inherit it. (`requiresClarification` already implies empty clarifications;
+    /// the second clause restates the frozen definition verbatim.)
+    public static func isSparse(_ idea: IdeaContext) -> Bool {
+        requiresClarification(idea) && idea.clarifications.isEmpty
+    }
+
     public static func requiresClarification(_ context: IdeaContext) -> Bool {
         // The user already answered or skipped — never ask again.
         guard context.clarifications.isEmpty else { return false }
@@ -71,7 +83,7 @@ public enum PlanContextGate {
         ),
         ClarifyingQuestion(
             prompt: "Any budget or deadline to work around?",
-            placeholder: "about $50, done this weekend"
+            placeholder: "a rough budget, or a target date"
         ),
     ]
 
@@ -80,6 +92,56 @@ public enum PlanContextGate {
     /// zero → fall back" rule is unit-testable without a live model.
     static func resolvedQuestions(fromModel modelQuestions: [ClarifyingQuestion]) -> [ClarifyingQuestion] {
         modelQuestions.isEmpty ? fallbackQuestions : modelQuestions
+    }
+
+    /// Deterministic placeholder hygiene (founder rubric §5, 2026-07-19): a
+    /// clarifying-question placeholder must never present an INVENTED number as if
+    /// it were a fact about THIS project (the founder repro produced placeholders
+    /// like "10x12 ft" and "$100"). Enforced in code, not merely prompted,
+    /// because the small on-device model still slips: any placeholder carrying a
+    /// digit-run that does not appear in the user's own words is dropped, and the
+    /// question keeps its prompt. Pure and model-free, so every backend applies it
+    /// identically. A no-op for placeholders whose numbers came from the user.
+    public static func sanitizingInventedNumbers(in assessment: PlanAssessment, for idea: IdeaContext) -> PlanAssessment {
+        let allowed = numberRuns(in: surfaceText(of: idea))
+        let cleaned = assessment.questions.map { question -> ClarifyingQuestion in
+            guard let placeholder = question.placeholder,
+                  !numberRuns(in: placeholder).subtracting(allowed).isEmpty
+            else { return question }
+            var stripped = question
+            stripped.placeholder = nil
+            return stripped
+        }
+        return PlanAssessment(isSufficient: assessment.isSufficient, questions: cleaned)
+    }
+
+    /// Everything the user actually supplied, joined — the ONLY source of numbers
+    /// a plan or question may legitimately echo.
+    static func surfaceText(of idea: IdeaContext) -> String {
+        var parts = [idea.text]
+        if let transcript = idea.transcript { parts.append(transcript) }
+        if let caption = idea.photoCaption { parts.append(caption) }
+        for clarification in idea.clarifications {
+            parts.append(clarification.question)
+            parts.append(clarification.answer)
+        }
+        return parts.joined(separator: " ")
+    }
+
+    /// Maximal runs of digits in `text`, e.g. "12x14 ft, $150" → {"12","14","150"}.
+    static func numberRuns(in text: String) -> Set<String> {
+        var runs: Set<String> = []
+        var current = ""
+        for character in text {
+            if character.isNumber {
+                current.append(character)
+            } else if !current.isEmpty {
+                runs.insert(current)
+                current = ""
+            }
+        }
+        if !current.isEmpty { runs.insert(current) }
+        return runs
     }
 
     // MARK: - Helpers

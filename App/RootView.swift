@@ -6,7 +6,7 @@ import IdeaSpaceCore
 import IdeaSpaceUI
 
 enum AppTab: Hashable {
-    case today, ideas, projects, library, settings
+    case today, ideas, projects, settings
 }
 
 /// Boxes an invite code for `.sheet(item:)` presentation.
@@ -59,6 +59,7 @@ struct RootView: View {
             Task { await env.entitlements.refresh() }
             try? AudioCleanup.sweep(context: modelContext)
             LinkEnrichmentService.sweep(context: modelContext)
+            ImageEnrichmentService.sweep(context: modelContext)
             NotificationScheduler.reschedule(context: modelContext)
             WidgetCenter.shared.reloadAllTimelines()
             if BuddyConfig.isEnabled, BuddySession.shared.isSignedIn {
@@ -98,18 +99,16 @@ struct RootView: View {
         pendingInvite = PendingInvite(code: code)
     }
 
+    // The capture FAB no longer overlays the whole shell — a global overlay
+    // covered pinned CTAs on pushed screens (audit P1; it broke the
+    // plan-a-project tap in E2E). Each tab root mounts `.captureFAB()` itself;
+    // `showCapture` here only serves the deep-link/widget capture route.
     private var mainTabs: some View {
         TabView(selection: $selectedTab) {
             Tab("Today", systemImage: "sun.max", value: AppTab.today) { TodayRootView() }
             Tab("Idea Space", systemImage: "lightbulb", value: AppTab.ideas) { IdeaSpaceRootView() }
             Tab("Projects", systemImage: "hammer", value: AppTab.projects) { ProjectsRootView() }
-            Tab("Library", systemImage: "books.vertical", value: AppTab.library) { LibraryRootView() }
             Tab("Settings", systemImage: "gearshape", value: AppTab.settings) { SettingsRootView() }
-        }
-        .overlay(alignment: .bottomTrailing) {
-            CaptureButton { showCapture = true }
-                .padding(.trailing, Theme.Spacing.l)
-                .padding(.bottom, 64)
         }
     }
 }

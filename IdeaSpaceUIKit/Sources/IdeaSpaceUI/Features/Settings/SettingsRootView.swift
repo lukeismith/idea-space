@@ -11,10 +11,16 @@ public struct SettingsRootView: View {
     @Environment(\.modelContext) private var modelContext
     @Query private var profiles: [UserProfile]
 
+    // The library chain pushes programmatically: TemplateDetailView hands back a
+    // started Project, which we append here. All three destinations register at
+    // this stack ROOT (below), never on the pushed LibraryView — the pattern the
+    // old Library tab used.
+    @State private var path = NavigationPath()
+
     public init() {}
 
     public var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             Form {
                 MembershipSection()
 
@@ -41,6 +47,17 @@ public struct SettingsRootView: View {
                     Text("No Notes password or account needed — it uses the share sheet.")
                 }
 
+                Section {
+                    NavigationLink(value: LibraryRoute.library) {
+                        Label("Starter Projects", systemImage: "books.vertical")
+                    }
+                    .accessibilityIdentifier("settings.libraryLink")
+                } header: {
+                    Text("Library")
+                } footer: {
+                    Text("Ready-made project plans you can browse and start any time.")
+                }
+
                 AboutSection()
 
                 #if DEBUG
@@ -50,6 +67,20 @@ public struct SettingsRootView: View {
             .navigationTitle("Settings")
             .scrollContentBackground(.hidden)
             .background(Theme.background)
+            // The whole library chain registers at the stack root — attaching
+            // destinations to the Form, never inside a lazy container or the
+            // pushed LibraryView, is what makes the pushes resolve correctly.
+            .navigationDestination(for: LibraryRoute.self) { _ in
+                LibraryView()
+            }
+            .navigationDestination(for: PlanTemplate.self) { template in
+                TemplateDetailView(template: template) { project in
+                    path.append(project)
+                }
+            }
+            .navigationDestination(for: Project.self) { project in
+                ProjectDetailView(project: project)
+            }
             .task { ensureProfileExists() }
         }
     }
@@ -323,7 +354,9 @@ private struct PreferencesSection: View {
 
 /// The master switch that makes "AI is optional" literal (v2 plan §W2).
 /// `AIAssistPreference` is plain UserDefaults — not observable — so a local
-/// @State mirrors it for the Toggle and onChange writes through.
+/// @State mirrors it for the Toggle and onChange writes through. The AI-model
+/// chooser lives directly below and is gated on the SAME `isEnabled` state, so it
+/// appears and disappears live as the toggle flips.
 private struct AIAssistanceSection: View {
     @State private var isEnabled = AIAssistPreference.isEnabled
 
@@ -337,7 +370,14 @@ private struct AIAssistanceSection: View {
         } header: {
             Text("AI assistance")
         } footer: {
-            Text("Plan drafting and idea suggestions run on-device and are always optional. Turning this off hides every AI feature.")
+            // Copy note: plan drafting is on-device UNLESS the user connects a
+            // cloud model below — the AI-model footer carries the precise
+            // privacy statement, so this line must not over-promise "on-device".
+            Text("AI features are always optional. Turning this off hides every AI feature, including the model options below.")
+        }
+
+        if isEnabled {
+            ModelBackendSection()
         }
     }
 }
