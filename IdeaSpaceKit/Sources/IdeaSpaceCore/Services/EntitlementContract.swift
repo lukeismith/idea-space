@@ -43,5 +43,5 @@ public protocol EntitlementProviding: AnyObject {
 }
 
 public enum AdSurface: String, Sendable {
-    case inbox, projectList
+    case inbox, projectList, today
 }

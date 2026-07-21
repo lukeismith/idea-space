@@ -1,7 +1,21 @@
 # Agent brief — idea-space build
 
-You are one of several engineers building idea-space v1 in parallel. The tech
+You are one of several engineers building idea-space in parallel. The tech
 lead owns integration; you own exactly the scope in your prompt.
+
+## v2 addendum (2026-07-12)
+
+- The plan of record is `docs/v2-plan.md`; the relay API contract is
+  `docs/backend-api.md`. Read what your prompt points you at before coding.
+- The v1 contract freeze has ONE sanctioned exception: the Wave A core agent
+  revises `PlanGeneratorContract.swift`, `CaptureInput.swift`, `SchemaV1.swift`
+  (additive), and `Analytics.swift` (additive) exactly as its prompt specifies.
+  Every other agent treats the post-Wave-A versions as the new frozen contracts.
+- `backend/` is a Go module (relay server). Verify with
+  `cd backend && go build ./... && go test ./...` and `gofmt -l .` (must print
+  nothing). Go rules: stdlib-first HTTP, no frameworks; CGo-free SQLite driver.
+- Everything else below still applies (folder ownership, no git, no xcodegen,
+  Swift 6 concurrency, verify before reporting).
 
 ## What this app is
 

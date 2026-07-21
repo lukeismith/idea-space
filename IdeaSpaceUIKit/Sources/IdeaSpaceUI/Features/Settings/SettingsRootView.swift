@@ -11,12 +11,21 @@ public struct SettingsRootView: View {
     @Environment(\.modelContext) private var modelContext
     @Query private var profiles: [UserProfile]
 
+    // The library chain pushes programmatically: TemplateDetailView hands back a
+    // started Project, which we append here. All three destinations register at
+    // this stack ROOT (below), never on the pushed LibraryView — the pattern the
+    // old Library tab used.
+    @State private var path = NavigationPath()
+
     public init() {}
 
     public var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             Form {
                 MembershipSection()
+
+                // Renders nothing until the buddy relay is enabled (v2 plan §W5).
+                BuddySection()
 
                 if let profile = profiles.first {
                     PreferencesSection(profile: profile)
@@ -38,6 +47,17 @@ public struct SettingsRootView: View {
                     Text("No Notes password or account needed — it uses the share sheet.")
                 }
 
+                Section {
+                    NavigationLink(value: LibraryRoute.library) {
+                        Label("Starter Projects", systemImage: "books.vertical")
+                    }
+                    .accessibilityIdentifier("settings.libraryLink")
+                } header: {
+                    Text("Library")
+                } footer: {
+                    Text("Ready-made project plans you can browse and start any time.")
+                }
+
                 AboutSection()
 
                 #if DEBUG
@@ -47,6 +67,20 @@ public struct SettingsRootView: View {
             .navigationTitle("Settings")
             .scrollContentBackground(.hidden)
             .background(Theme.background)
+            // The whole library chain registers at the stack root — attaching
+            // destinations to the Form, never inside a lazy container or the
+            // pushed LibraryView, is what makes the pushes resolve correctly.
+            .navigationDestination(for: LibraryRoute.self) { _ in
+                LibraryView()
+            }
+            .navigationDestination(for: PlanTemplate.self) { template in
+                TemplateDetailView(template: template) { project in
+                    path.append(project)
+                }
+            }
+            .navigationDestination(for: Project.self) { project in
+                ProjectDetailView(project: project)
+            }
             .task { ensureProfileExists() }
         }
     }
@@ -203,6 +237,8 @@ private struct PreferencesSection: View {
             }
         }
 
+        AIAssistanceSection()
+
         Section {
             Toggle("Daily next-action reminder", isOn: reminderBinding)
                 .task { await syncAuthorizationStatus() }
@@ -314,6 +350,38 @@ private struct PreferencesSection: View {
     private func save() { try? modelContext.save() }
 }
 
+// MARK: - AI assistance
+
+/// The master switch that makes "AI is optional" literal (v2 plan §W2).
+/// `AIAssistPreference` is plain UserDefaults — not observable — so a local
+/// @State mirrors it for the Toggle and onChange writes through. The AI-model
+/// chooser lives directly below and is gated on the SAME `isEnabled` state, so it
+/// appears and disappears live as the toggle flips.
+private struct AIAssistanceSection: View {
+    @State private var isEnabled = AIAssistPreference.isEnabled
+
+    var body: some View {
+        Section {
+            Toggle("AI assistance", isOn: $isEnabled)
+                .onChange(of: isEnabled) { _, newValue in
+                    AIAssistPreference.isEnabled = newValue
+                }
+                .accessibilityIdentifier("settings.aiAssistToggle")
+        } header: {
+            Text("AI assistance")
+        } footer: {
+            // Copy note: plan drafting is on-device UNLESS the user connects a
+            // cloud model below — the AI-model footer carries the precise
+            // privacy statement, so this line must not over-promise "on-device".
+            Text("AI features are always optional. Turning this off hides every AI feature, including the model options below.")
+        }
+
+        if isEnabled {
+            ModelBackendSection()
+        }
+    }
+}
+
 // MARK: - About
 
 private struct AboutSection: View {
@@ -321,7 +389,14 @@ private struct AboutSection: View {
         Section {
             LabeledContent("Version", value: Self.versionString)
 
-            Text("On-device AI. No trackers. Your ideas never leave your devices unless you export them.")
+            // The buddy clause appears with the feature (v2 plan §W5) — the
+            // promise must not mention sharing while sharing doesn't exist.
+            // The shared-note clause is load-bearing either way: importing a
+            // shared note fetches its icloud.com link (LinkEnrichmentService),
+            // and the promise must disclose the one automatic network fetch.
+            Text(BuddyConfig.isEnabled
+                ? "On-device AI. No trackers. Your ideas never leave your devices unless you export them, import a shared note (its link is fetched to pull the note in), or share a project with a buddy."
+                : "On-device AI. No trackers. Your ideas never leave your devices unless you export them or import a shared note (its link is fetched to pull the note in).")
                 .font(Theme.Font.footnote)
                 .foregroundStyle(Theme.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)

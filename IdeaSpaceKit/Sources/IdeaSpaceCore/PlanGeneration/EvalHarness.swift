@@ -29,6 +29,43 @@ public enum EvalFixtures {
         "put up a gallery wall in the stairwell with all the framed photos in the closet",
         "the gutters are clogged again and one section is pulling away from the house, need to clean them and re-secure that piece",
         "Refinish the old dresser I got at the flea market, sand it down and stain it",
+        // Founder-pain cases (2026-07-14): big, vague, or multi-month asks where
+        // the single-call model hallucinated or drifted into minutiae. These
+        // should classify complex and exercise the staged (four-call) pipeline.
+        "start a podcast about home renovation, record and edit some episodes, get it onto the podcast apps, and slowly build up a small audience over the next few months",
+        "turn the whole backyard into a proper vegetable garden this year with several raised beds, a drip irrigation system, a compost area, and maybe a small greenhouse",
+        "start a little weekend business selling handmade birdhouses at the local farmers market, figure out the materials and pricing, sort out a booth, and actually get some customers",
+    ]
+
+    /// Assessment eval (v2 plan §W2): sparse captures a good assessor should
+    /// question — each is missing the facts a plan would have to guess at. The
+    /// first is the founder repro: a title-only idea that drew no questions
+    /// on device until PlanContextGate forced them. The founder round
+    /// (2026-07-19) added the four bare titles whose plans must read as
+    /// decision-first templates — they must all draw questions AND (once "Just
+    /// draft it" is chosen) produce a sparse plan with no effort, no invented
+    /// numbers, and generic materials.
+    public static let founderSparseTitles: [String] = [
+        "Hang an address sign",
+        "Build a bookshelf",
+        "Fix the squeaky door",
+        "Plant a herb garden",
+    ]
+
+    public static let sparseAssessmentIdeas: [String] = [
+        "Paint the door",
+        "fix the thing in the garage",
+        "make the backyard nicer somehow",
+        "build some kind of storage for the kids' stuff",
+        "do something about the hall closet",
+    ] + founderSparseTitles
+
+    /// Assessment eval: rich captures that must pass as sufficient — they carry
+    /// dimensions, current state, budget, or deadline, so questions would nag.
+    public static let richAssessmentIdeas: [String] = [
+        "Paint the 12x14 ft bedroom the dark green we picked (Behr Vine Leaf); walls are beige and in good shape, ceiling and trim stay white, want it done before the in-laws visit on the 24th, budget about $150",
+        "build three 4ft x 8ft cedar raised garden beds about 18 inches tall along the south fence, soil delivery already booked for Saturday, total budget $400",
+        "Replace the dripping kitchen faucet with the Delta single-handle model I already bought; standard 3-hole stainless sink, the shutoff valves under the sink work fine",
     ]
 }
 
@@ -64,10 +101,59 @@ public enum EvalRunner {
         return out
     }
 
+    /// Runs `generator.assessContext` over the sparse and rich assessment
+    /// fixtures and returns a Markdown grading sheet. Same contract as `run`:
+    /// never throws, one section per fixture with failures noted inline.
+    public static func runAssessment(
+        generator: any PlanGenerating,
+        sparse: [String] = EvalFixtures.sparseAssessmentIdeas,
+        rich: [String] = EvalFixtures.richAssessmentIdeas
+    ) async -> String {
+        var out = ""
+        out += "# idea-space assessment eval sheet\n\n"
+        out += "Engine: `\(generator.origin.rawValue)` · available: \(generator.isAvailable) · \(sparse.count) sparse + \(rich.count) rich\n\n"
+        out += "Ship bar: every sparse idea draws 1-3 concrete questions (no \"tell me more\"); every rich idea passes as sufficient.\n\n"
+
+        var index = 0
+        for (ideas, expectation) in [(sparse, "should ask questions"), (rich, "should be sufficient")] {
+            for idea in ideas {
+                index += 1
+                out += "---\n\n"
+                out += "## \(index). \(sectionTitle(idea)) — expected: \(expectation)\n\n"
+                out += "> \(idea.replacingOccurrences(of: "\n", with: " "))\n\n"
+
+                let context = IdeaContext(text: idea, domainTag: "diy")
+                do {
+                    let assessment = try await generator.assessContext(for: context)
+                    out += "**Sufficient:** \(assessment.isSufficient)\n\n"
+                    for question in assessment.questions {
+                        var line = "- Q: \(question.prompt)"
+                        if let placeholder = question.placeholder { line += " _(e.g. \(placeholder))_" }
+                        out += line + "\n"
+                    }
+                    if !assessment.questions.isEmpty { out += "\n" }
+                } catch {
+                    out += "_Assessment failed: \(error)_\n\n"
+                }
+
+                out += "Verdict correct? \n\n"
+                out += "Questions concrete? \n\n"
+            }
+        }
+        return out
+    }
+
     private static func render(_ draft: PlanDraft) -> String {
         var out = ""
         out += "**Plan:** \(draft.title)  \n"
         out += "**Complexity:** \(draft.complexity.rawValue) · confidence \(String(format: "%.2f", draft.confidence))\n\n"
+
+        // Per-milestone step counts make the staged pipeline gradeable at a
+        // glance: a complex plan should read as three phases with a small,
+        // high-level 2–6 steps each, not one giant list or a pile of minutiae.
+        let stepCounts = draft.milestones.map(\.steps.count)
+        let countsDesc = stepCounts.map(String.init).joined(separator: ", ")
+        out += "**Structure:** \(draft.milestones.count) milestone(s) · steps per milestone: \(countsDesc) · \(stepCounts.reduce(0, +)) total\n\n"
 
         let isFlat = draft.milestones.count == 1 && (draft.milestones.first?.title.isEmpty ?? true)
         for milestone in draft.milestones {

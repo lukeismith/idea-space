@@ -5,9 +5,12 @@ import Foundation
 /// unit-testable without a running extension.
 ///
 /// Precedence when several payloads arrive together (deterministic, documented):
-///   1. URL   — a shared link is the most specific signal; it wins.
-///   2. text  — plain text, only when no URL is present.
-///   3. image — only when neither URL nor text is present.
+///   1. URL + text — both are kept: `.sharedURL(url, text:)`. Apple Notes'
+///      Collaborate share sends an icloud.com link alongside the note text;
+///      dropping the text was the v1 Notes-import bug (v2 plan §W3).
+///   2. text only  — `.sharedText`.
+///   3. URL only   — `.sharedURL(url, text: nil)`.
+///   4. image      — only when neither URL nor text is present.
 /// Text is trimmed; empty/whitespace text and empty image data count as absent.
 /// A payload with nothing usable yields `nil` (the caller just completes the
 /// share with no save).
@@ -18,10 +21,11 @@ public enum SharedPayloadReader {
         url: URL?,
         imageData: Data?
     ) -> CaptureInput? {
+        let text = normalizedText(text)
         if let url {
-            return .sharedURL(url)
+            return .sharedURL(url, text: text)
         }
-        if let text = normalizedText(text) {
+        if let text {
             return .sharedText(text)
         }
         if let imageData, !imageData.isEmpty {

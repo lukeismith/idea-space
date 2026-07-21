@@ -8,17 +8,23 @@ public enum Persistence {
     /// configured (design §3); flip to .automatic once iCloud entitlements
     /// are added to the targets.
     public static func modelContainer(inMemory: Bool = false) throws -> ModelContainer {
-        let schema = Schema(versionedSchema: SchemaV1.self)
-        let configuration: ModelConfiguration
+        let schema = Schema(versionedSchema: SchemaV3.self)
         if inMemory {
-            configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
-        } else {
-            configuration = ModelConfiguration(
-                schema: schema,
-                url: storeURL(),
-                cloudKitDatabase: .none
-            )
+            // A fresh in-memory store has nothing to migrate, so skip the
+            // migration plan entirely. This is load-bearing for the test
+            // suite: evaluating the plan materializes the legacy SchemaV1
+            // entities, and two same-named entity sets in one process corrupt
+            // SwiftData's global registry under parallel container creation
+            // ("Failed to cast model … to Idea"). Migration coverage lives in
+            // the isolated IdeaSpaceMigrationTests target.
+            let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
+            return try ModelContainer(for: schema, configurations: configuration)
         }
+        let configuration = ModelConfiguration(
+            schema: schema,
+            url: storeURL(),
+            cloudKitDatabase: .none
+        )
         return try ModelContainer(
             for: schema,
             migrationPlan: IdeaSpaceMigrationPlan.self,

@@ -28,7 +28,7 @@ extension JourneyTests {
             "ideaspace://today did not open the app on the Today surface"
         )
         hold(1.0)
-        snapScreen("27-deeplink-today")
+        snapScreen("30-deeplink-today")
 
         // capture -> capture sheet
         openScheme("ideaspace://capture")
@@ -39,7 +39,7 @@ extension JourneyTests {
             "ideaspace://capture did not open the capture sheet"
         )
         hold(1.0)
-        snapScreen("28-deeplink-capture")
+        snapScreen("31-deeplink-capture")
     }
 
     /// Navigate to a custom-scheme URL via Safari and confirm the "Open" prompt.

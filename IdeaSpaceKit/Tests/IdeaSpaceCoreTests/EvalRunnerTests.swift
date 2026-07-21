@@ -43,6 +43,9 @@ private struct FakeGenerator: PlanGenerating {
 private struct AlwaysFailingGenerator: PlanGenerating {
     let origin: PlanOrigin = .foundationModel
     let isAvailable = false
+    func assessContext(for idea: IdeaContext) async throws -> PlanAssessment {
+        throw PlanGenerationError.modelUnavailable
+    }
     func estimateComplexity(for idea: IdeaContext) async throws -> Complexity {
         throw PlanGenerationError.modelUnavailable
     }
@@ -51,11 +54,30 @@ private struct AlwaysFailingGenerator: PlanGenerating {
     }
 }
 
+/// Questions every context — exercises the question-rendering path of the
+/// assessment sheet without a live model.
+private struct AlwaysAskingGenerator: PlanGenerating {
+    let origin: PlanOrigin = .foundationModel
+    let isAvailable = true
+    func assessContext(for idea: IdeaContext) async throws -> PlanAssessment {
+        PlanAssessment(isSufficient: false, questions: [
+            ClarifyingQuestion(prompt: "What are the dimensions?", placeholder: "10x12 ft"),
+            ClarifyingQuestion(prompt: "What is the budget?"),
+        ])
+    }
+    func estimateComplexity(for idea: IdeaContext) async throws -> Complexity { .simple }
+    func generatePlan(for idea: IdeaContext, complexity: Complexity) async throws -> PlanDraft {
+        throw PlanGenerationError.modelUnavailable
+    }
+}
+
 @Suite("Eval harness")
 struct EvalRunnerTests {
-    @Test("Fixture set holds exactly 20 non-empty ideas")
+    @Test("Fixture set holds exactly 23 non-empty ideas")
     func fixtureCount() {
-        #expect(EvalFixtures.ideas.count == 20)
+        // 20 DIY fixtures + 3 founder-pain cases (big/vague/multi-month) added
+        // to exercise the staged complex path.
+        #expect(EvalFixtures.ideas.count == 23)
         #expect(EvalFixtures.ideas.allSatisfy { !$0.trimmingCharacters(in: .whitespaces).isEmpty })
     }
 
@@ -68,11 +90,14 @@ struct EvalRunnerTests {
             #expect(sheet.contains("## \(index). "))
         }
         // Grading prompts and checklist markers appear once per idea.
-        #expect(sheet.components(separatedBy: "Would execute?").count - 1 == 20)
-        #expect(sheet.components(separatedBy: "Edits needed:").count - 1 == 20)
+        #expect(sheet.components(separatedBy: "Would execute?").count - 1 == 23)
+        #expect(sheet.components(separatedBy: "Edits needed:").count - 1 == 23)
         #expect(sheet.contains("- [ ] "))
         #expect(sheet.contains("Materials & tools"))
         #expect(sheet.contains("engine") || sheet.contains("Engine"))
+        // Per-milestone step counts are printed so staged output is gradeable.
+        #expect(sheet.contains("**Structure:**"))
+        #expect(sheet.contains("steps per milestone:"))
     }
 
     @Test("Complex drafts render milestone headings")
@@ -91,5 +116,49 @@ struct EvalRunnerTests {
         #expect(sheet.contains("## 2. "))
         #expect(sheet.contains("Generation failed"))
         #expect(sheet.components(separatedBy: "Would execute?").count - 1 == 2)
+    }
+
+    @Test("Assessment fixtures hold at least 3 sparse and 3 rich non-empty ideas")
+    func assessmentFixtureCounts() {
+        #expect(EvalFixtures.sparseAssessmentIdeas.count >= 3)
+        #expect(EvalFixtures.richAssessmentIdeas.count >= 3)
+        let all = EvalFixtures.sparseAssessmentIdeas + EvalFixtures.richAssessmentIdeas
+        #expect(all.allSatisfy { !$0.trimmingCharacters(in: .whitespaces).isEmpty })
+    }
+
+    @Test("Assessment sheet renders one section per fixture with expected labels")
+    func rendersAssessmentSheet() async {
+        let sheet = await EvalRunner.runAssessment(generator: AlwaysAskingGenerator())
+        let total = EvalFixtures.sparseAssessmentIdeas.count + EvalFixtures.richAssessmentIdeas.count
+
+        for index in 1...total {
+            #expect(sheet.contains("## \(index). "))
+        }
+        #expect(sheet.components(separatedBy: "expected: should ask questions").count - 1
+                == EvalFixtures.sparseAssessmentIdeas.count)
+        #expect(sheet.components(separatedBy: "expected: should be sufficient").count - 1
+                == EvalFixtures.richAssessmentIdeas.count)
+        #expect(sheet.components(separatedBy: "Verdict correct?").count - 1 == total)
+        #expect(sheet.contains("- Q: What are the dimensions?"))
+        #expect(sheet.contains("_(e.g. 10x12 ft)_"))
+        #expect(sheet.contains("**Sufficient:** false"))
+    }
+
+    @Test("A generator whose assessor default is used renders sufficient everywhere")
+    func assessmentDefaultSufficient() async {
+        let sheet = await EvalRunner.runAssessment(
+            generator: FakeGenerator(), sparse: ["fix the thing"], rich: ["rich idea"]
+        )
+        #expect(sheet.components(separatedBy: "**Sufficient:** true").count - 1 == 2)
+        #expect(!sheet.contains("- Q: "))
+    }
+
+    @Test("A failing assessor is noted inline, sheet still complete")
+    func assessmentFailureNoted() async {
+        let sheet = await EvalRunner.runAssessment(
+            generator: AlwaysFailingGenerator(), sparse: ["one"], rich: ["two"]
+        )
+        #expect(sheet.contains("Assessment failed"))
+        #expect(sheet.components(separatedBy: "Verdict correct?").count - 1 == 2)
     }
 }

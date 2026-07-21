@@ -17,6 +17,10 @@ let package = Package(
             resources: [.process("Resources")]
         ),
         .testTarget(name: "IdeaSpaceCoreTests", dependencies: ["IdeaSpaceCore"]),
+        // Isolated process: migration tests materialize BOTH schema versions'
+        // same-named entities, which corrupts the global entity registry for
+        // any other suite sharing the process. Keep this target migration-only.
+        .testTarget(name: "IdeaSpaceMigrationTests", dependencies: ["IdeaSpaceCore"]),
     ],
     swiftLanguageModes: [.v6]
 )

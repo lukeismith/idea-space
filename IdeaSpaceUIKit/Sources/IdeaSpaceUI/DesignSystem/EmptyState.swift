@@ -63,7 +63,7 @@ public struct EmptyState: View {
 #Preview("EmptyState") {
     EmptyState(
         icon: "tray",
-        title: "Inbox zero",
+        title: "A clear board",
         message: "Every idea has been triaged. Capture the next one whenever it strikes.",
         actionTitle: "Capture an idea",
         action: {}
@@ -74,7 +74,7 @@ public struct EmptyState: View {
     EmptyState(
         icon: "hammer",
         title: "No active projects",
-        message: "Promote an idea from your Inbox to start a project."
+        message: "Plan a project from an idea in your Idea Space."
     )
 }
 #endif

@@ -24,15 +24,41 @@ struct CaptureServiceTests {
         #expect(try context.fetch(FetchDescriptor<Idea>()).count == 1)
     }
 
-    @Test("Shared URL capture stores the absolute string and share source")
+    @Test("Shared URL without text stores the absolute string and share source")
     func sharedURLCapture() throws {
         let context = try makeContext()
         let service = CaptureService()
         let url = try #require(URL(string: "https://example.com/plans"))
 
-        let idea = try service.capture(.sharedURL(url), in: context)
+        let idea = try service.capture(.sharedURL(url, text: nil), in: context)
 
         #expect(idea.source == .share)
+        #expect(idea.bodyPlainText == "https://example.com/plans")
+    }
+
+    @Test("Shared URL with text puts the text first and keeps the URL in the body")
+    func sharedURLWithTextCapture() throws {
+        let context = try makeContext()
+        let service = CaptureService()
+        let url = try #require(URL(string: "https://www.icloud.com/notes/09fJ3xkc"))
+        let noteText = "Deck project\n- price out composite boards"
+
+        let idea = try service.capture(.sharedURL(url, text: noteText), in: context)
+
+        #expect(idea.source == .share)
+        #expect(idea.bodyPlainText == noteText + "\nhttps://www.icloud.com/notes/09fJ3xkc")
+        #expect(idea.bodyPlainText.hasPrefix(noteText))
+        #expect(idea.bodyPlainText.contains(url.absoluteString))
+    }
+
+    @Test("Shared URL with whitespace-only text behaves like no text")
+    func sharedURLBlankTextCapture() throws {
+        let context = try makeContext()
+        let service = CaptureService()
+        let url = try #require(URL(string: "https://example.com/plans"))
+
+        let idea = try service.capture(.sharedURL(url, text: "  \n "), in: context)
+
         #expect(idea.bodyPlainText == "https://example.com/plans")
     }
 

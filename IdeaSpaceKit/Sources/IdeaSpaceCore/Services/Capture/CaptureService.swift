@@ -49,8 +49,16 @@ public final class CaptureService {
             return insertTextIdea(source: .text, body: Self.trimmed(text), in: context)
         case .sharedText(let text):
             return insertTextIdea(source: .share, body: Self.trimmed(text), in: context)
-        case .sharedURL(let url):
-            return insertTextIdea(source: .share, body: url.absoluteString, in: context)
+        case .sharedURL(let url, let text):
+            // Text first (it is the content, e.g. a shared note); the URL stays
+            // in the body so link enrichment and remediation can still find it.
+            let body: String
+            if let text = text.flatMap(Self.nonEmpty) {
+                body = text + "\n" + url.absoluteString
+            } else {
+                body = url.absoluteString
+            }
+            return insertTextIdea(source: .share, body: body, in: context)
         case .photo(let imageData, let caption):
             return try insertPhotoIdea(source: .photo, imageData: imageData, caption: caption, in: context)
         case .sharedImage(let imageData):

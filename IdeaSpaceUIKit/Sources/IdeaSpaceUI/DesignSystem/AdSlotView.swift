@@ -4,8 +4,8 @@ import IdeaSpaceCore
 /// The single ad placement (design §8.3). Renders the environment's ad provider
 /// banner inside a labelled, bordered container — but **only** when the user is
 /// on Basic with ads enabled AND the provider actually has something to show.
-/// Otherwise it is `EmptyView`, so capture / plan / Today surfaces that never
-/// mount it pay nothing. Used on Inbox and the project list only.
+/// Otherwise it is `EmptyView`, so surfaces that never mount it pay nothing.
+/// Mounted only at the bottom of the Today screen (`.today`).
 public struct AdSlotView: View {
     @Environment(AppEnvironment.self) private var environment
     private let surface: AdSurface

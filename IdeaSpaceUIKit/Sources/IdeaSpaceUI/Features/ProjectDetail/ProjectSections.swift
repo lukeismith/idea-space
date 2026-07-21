@@ -209,6 +209,7 @@ struct ProjectPhotosSection: View {
     @Environment(\.modelContext) private var modelContext
     @State private var pickerItems: [PhotosPickerItem] = []
     @State private var viewing: Attachment?
+    @State private var inspecting: Attachment?
 
     private var photos: [Attachment] {
         (project.attachments ?? [])
@@ -230,6 +231,9 @@ struct ProjectPhotosSection: View {
                             Thumbnail(attachment: attachment)
                                 .onTapGesture { viewing = attachment }
                                 .contextMenu {
+                                    Button { inspecting = attachment } label: {
+                                        Label("Image details", systemImage: "info.circle")
+                                    }
                                     Button(role: .destructive) { delete(attachment) } label: {
                                         Label("Delete", systemImage: "trash")
                                     }
@@ -241,7 +245,10 @@ struct ProjectPhotosSection: View {
             }
         }
         .onChange(of: pickerItems) { _, items in importPicked(items) }
-        .fullScreenCover(item: $viewing) { attachment in PhotoViewer(attachment: attachment) }
+        // Snapshot the ordered strip so the viewer pages the same set/order the
+        // thumbnails show; `attachment` is the initially tapped page.
+        .fullScreenCover(item: $viewing) { attachment in PhotoViewer(photos: photos, initial: attachment) }
+        .sheet(item: $inspecting) { attachment in ImageEnrichmentDetailView(attachment: attachment) }
     }
 
     private var picker: some View {
@@ -265,6 +272,7 @@ struct ProjectPhotosSection: View {
             }
             try? modelContext.save()
             pickerItems = []
+            ImageEnrichmentService.sweep(context: modelContext)
         }
     }
 
@@ -297,24 +305,59 @@ private struct Thumbnail: View {
     }
 }
 
+/// Full-screen, Photos-style viewer over an ordered snapshot of the project's
+/// photos. Left/right pages between them (`.page` TabView); a downward drag
+/// pulls the content away, fades the backdrop, and dismisses past a threshold
+/// or on a strong flick.
+///
+/// Gesture conflict: the dismiss drag runs `.simultaneousGesture` alongside the
+/// TabView's own paging. `lockedAxis` commits the drag to one axis once it has
+/// clearly moved (>12pt) — a horizontal (paging) drag never translates the
+/// dismiss state, and it resets cleanly on release so a page-swipe can't leave a
+/// half-dragged viewer. Reduce Motion drops the follow/scale and gives
+/// opacity-only feedback.
 private struct PhotoViewer: View {
-    let attachment: Attachment
+    let photos: [Attachment]
+
+    // Selection type follows `Attachment.ID` so paging tags and the initial
+    // value stay in lock-step regardless of the model's id representation.
+    @State private var selection: Attachment.ID
+    @State private var drag: CGSize = .zero
+    @State private var lockedAxis: Axis?
+
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    // Release past this downward translation, or a downward flick whose
+    // projected end clears `dismissFlick`, closes the viewer.
+    private let dismissDistance: CGFloat = 120
+    private let dismissFlick: CGFloat = 350
+    private let axisCommit: CGFloat = 12
+
+    init(photos: [Attachment], initial: Attachment) {
+        self.photos = photos
+        _selection = State(initialValue: initial.id)
+    }
 
     var body: some View {
         ZStack {
-            Color.black.ignoresSafeArea()
-            if let data = attachment.data, let image = UIImage(data: data) {
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFit()
-                    .ignoresSafeArea()
-            } else {
-                Image(systemName: "photo")
-                    .font(.system(size: 44))
-                    .foregroundStyle(.white)
+            Color.black
+                .opacity(backdropOpacity)
+                .ignoresSafeArea()
+
+            TabView(selection: $selection) {
+                ForEach(Array(photos.enumerated()), id: \.element.id) { index, attachment in
+                    page(for: attachment, index: index)
+                        .tag(attachment.id)
+                }
             }
+            .tabViewStyle(.page(indexDisplayMode: .never))
+            .ignoresSafeArea()
+            .scaleEffect(reduceMotion ? 1 : contentScale)
+            .offset(reduceMotion ? .zero : drag)
         }
+        .simultaneousGesture(dismissDrag)
+        .overlay(alignment: .top) { positionIndicator }
         .overlay(alignment: .topTrailing) {
             Button { dismiss() } label: {
                 Image(systemName: "xmark.circle.fill")
@@ -323,5 +366,82 @@ private struct PhotoViewer: View {
                     .padding(Theme.Spacing.m)
             }
         }
+        .onAppear { if photos.isEmpty { dismiss() } }
+    }
+
+    @ViewBuilder private func page(for attachment: Attachment, index: Int) -> some View {
+        Group {
+            if let data = attachment.data, let image = UIImage(data: data) {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFit()
+            } else {
+                Image(systemName: "photo")
+                    .font(.system(size: 44))
+                    .foregroundStyle(.white)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .accessibilityElement()
+        .accessibilityLabel("Photo \(index + 1) of \(photos.count)")
+        .accessibilityAddTraits(.isImage)
+    }
+
+    @ViewBuilder private var positionIndicator: some View {
+        if photos.count > 1 {
+            Text("\(currentIndex + 1) of \(photos.count)")
+                .font(Theme.Font.numeric)
+                .foregroundStyle(.white)
+                .padding(.horizontal, Theme.Spacing.s)
+                .padding(.vertical, Theme.Spacing.xs)
+                .background(.black.opacity(0.35), in: Capsule())
+                .padding(.top, Theme.Spacing.s)
+                // Fade the chrome away with the pull-down.
+                .opacity(1 - Double(dragProgress))
+                .accessibilityHidden(true)
+        }
+    }
+
+    // MARK: Drag-to-dismiss
+
+    private var dismissDrag: some Gesture {
+        DragGesture()
+            .onChanged { value in
+                if lockedAxis == nil {
+                    let dx = abs(value.translation.width)
+                    let dy = abs(value.translation.height)
+                    guard max(dx, dy) > axisCommit else { return }
+                    lockedAxis = dy > dx ? .vertical : .horizontal
+                }
+                if lockedAxis == .vertical { drag = value.translation }
+            }
+            .onEnded { value in
+                defer { lockedAxis = nil }
+                // Horizontal (paging) or never-committed: guarantee no lingering
+                // half-drag.
+                guard lockedAxis == .vertical else {
+                    if drag != .zero { withAnimation(settle) { drag = .zero } }
+                    return
+                }
+                if drag.height > dismissDistance || value.predictedEndTranslation.height > dismissFlick {
+                    dismiss()
+                } else {
+                    withAnimation(settle) { drag = .zero }
+                }
+            }
+    }
+
+    // MARK: Derived progress
+
+    /// 0 at rest, 1 at the dismiss threshold; downward only.
+    private var dragProgress: CGFloat {
+        guard drag.height > 0 else { return 0 }
+        return min(drag.height / dismissDistance, 1)
+    }
+    private var backdropOpacity: Double { 1 - Double(dragProgress) * 0.9 }
+    private var contentScale: CGFloat { 1 - dragProgress * 0.15 } // 0.85 floor
+    private var currentIndex: Int { photos.firstIndex { $0.id == selection } ?? 0 }
+    private var settle: Animation {
+        reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 0.3, dampingFraction: 0.8)
     }
 }

@@ -69,14 +69,14 @@
 		176C0EABB75C21C1B1AFFDCC /* JourneySupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JourneySupport.swift; sourceTree = "<group>"; };
 		1936348BD6CCCFEB04D2CF53 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		1F886A61A261D8F29A1F6010 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		217CD676177FF6BD977084EE /* IdeaSpaceUIKit */ = {isa = PBXFileReference; lastKnownFileType = folder; path = IdeaSpaceUIKit; sourceTree = SOURCE_ROOT; };
-		31C86962C7884F5AF686BC99 /* IdeaSpaceShare.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = IdeaSpaceShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
-		3ECE660D50953DB368729B9B /* IdeaSpace.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = IdeaSpace.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		4F3D5EAC2DE5A4C0EBCFA0B7 /* Products.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = Products.storekit; sourceTree = "<group>"; };
+		217CD676177FF6BD977084EE /* IdeaSpaceUIKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = IdeaSpaceUIKit; path = IdeaSpaceUIKit; sourceTree = SOURCE_ROOT; };
+		31C86962C7884F5AF686BC99 /* IdeaSpaceShare.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = IdeaSpaceShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		3ECE660D50953DB368729B9B /* IdeaSpace.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = IdeaSpace.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		4F3D5EAC2DE5A4C0EBCFA0B7 /* Products.storekit */ = {isa = PBXFileReference; path = Products.storekit; sourceTree = "<group>"; };
 		505759C1A37149715B9CEE33 /* JourneyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JourneyTests.swift; sourceTree = "<group>"; };
 		50F3F5EF27AD70EB5CD9A6BF /* NotificationRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationRouter.swift; sourceTree = "<group>"; };
 		71BC3DA7220A7009DE9836F0 /* IdeaSpaceApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IdeaSpaceApp.swift; sourceTree = "<group>"; };
-		71C0A7B022F1599B3F63AED4 /* IdeaSpaceWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = IdeaSpaceWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		71C0A7B022F1599B3F63AED4 /* IdeaSpaceWidget.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = IdeaSpaceWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		7332D64E0B16BE25D266B329 /* IdeaSpace.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = IdeaSpace.entitlements; sourceTree = "<group>"; };
 		7E633F77C66BBFB53AAAA321 /* IdeaSpaceShare.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = IdeaSpaceShare.entitlements; sourceTree = "<group>"; };
 		8F1B1BAD1D04CE270FCD21C3 /* DeepLinkTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeepLinkTests.swift; sourceTree = "<group>"; };
@@ -84,8 +84,8 @@
 		D17CC5F043E9AC839CA28CEB /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		D35B98195261C8AE53F860BB /* ShareViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
 		E25140706307CE8EF4F6E966 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
-		E96A22A8AE509A265819CDE0 /* IdeaSpaceKit */ = {isa = PBXFileReference; lastKnownFileType = folder; path = IdeaSpaceKit; sourceTree = SOURCE_ROOT; };
-		EC3FEF5694B6C354B914516C /* IdeaSpaceUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = IdeaSpaceUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		E96A22A8AE509A265819CDE0 /* IdeaSpaceKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = IdeaSpaceKit; path = IdeaSpaceKit; sourceTree = SOURCE_ROOT; };
+		EC3FEF5694B6C354B914516C /* IdeaSpaceUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = IdeaSpaceUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		FB2B80C03D210BB62359B48A /* IdeaSpaceWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IdeaSpaceWidget.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -287,7 +287,17 @@
 				LastUpgradeCheck = 1430;
 				TargetAttributes = {
 					28DBD92E5D554ADF53EB5A9A = {
+						DevelopmentTeam = 5QPK7P7D27;
 						TestTargetID = 35A427360342B4266E3087E0;
+					};
+					35A427360342B4266E3087E0 = {
+						DevelopmentTeam = 5QPK7P7D27;
+					};
+					B549942D34E7DF42BC5CD486 = {
+						DevelopmentTeam = 5QPK7P7D27;
+					};
+					DC08CF2412FE22E21D8AD645 = {
+						DevelopmentTeam = 5QPK7P7D27;
 					};
 				};
 			};
@@ -394,7 +404,6 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = App/IdeaSpace.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				DEVELOPMENT_TEAM = 5QPK7P7D27;
 				INFOPLIST_FILE = App/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -410,7 +419,6 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
-				DEVELOPMENT_TEAM = 5QPK7P7D27;
 				GENERATE_INFOPLIST_FILE = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -431,7 +439,6 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = App/IdeaSpace.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				DEVELOPMENT_TEAM = 5QPK7P7D27;
 				INFOPLIST_FILE = App/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -447,7 +454,6 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = Widget/IdeaSpaceWidget.entitlements;
-				DEVELOPMENT_TEAM = 5QPK7P7D27;
 				INFOPLIST_FILE = Widget/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -465,7 +471,6 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = ShareExt/IdeaSpaceShare.entitlements;
-				DEVELOPMENT_TEAM = 5QPK7P7D27;
 				INFOPLIST_FILE = ShareExt/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -515,6 +520,7 @@
 				COPY_PHASE_STRIP = NO;
 				CURRENT_PROJECT_VERSION = 1;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = 5QPK7P7D27;
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
@@ -543,7 +549,6 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = ShareExt/IdeaSpaceShare.entitlements;
-				DEVELOPMENT_TEAM = 5QPK7P7D27;
 				INFOPLIST_FILE = ShareExt/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -561,7 +566,6 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = Widget/IdeaSpaceWidget.entitlements;
-				DEVELOPMENT_TEAM = 5QPK7P7D27;
 				INFOPLIST_FILE = Widget/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -611,6 +615,7 @@
 				COPY_PHASE_STRIP = NO;
 				CURRENT_PROJECT_VERSION = 1;
 				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = 5QPK7P7D27;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
@@ -646,7 +651,6 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
-				DEVELOPMENT_TEAM = 5QPK7P7D27;
 				GENERATE_INFOPLIST_FILE = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
